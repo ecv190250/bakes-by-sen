@@ -408,6 +408,14 @@
         .lab-btn { background: var(--dark); color: white; border: none; padding: 10px; border-radius: 6px; font-weight: 600; cursor: pointer; margin-top: 5px; transition: 0.2s; }
         .lab-btn:hover { background: #333; opacity: 0.9; }
         .sub-notes-box { background: #fffcf0; border-left: 4px solid #e6a23c; padding: 15px; border-radius: 4px; font-size: 0.9rem; border: 1px solid #f5dab1; border-left-width: 4px; }
+        .senlab-import-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 20px; padding: 12px 14px; background: #fff7ed; border: 1px solid rgba(212, 138, 68, 0.3); border-radius: 8px; }
+        .senlab-import-bar p { margin: 0; color: #6b625b; font-size: 0.8rem; line-height: 1.45; }
+        .senlab-import-btn, .senlab-sub-btn { border: 1px solid var(--primary); border-radius: 7px; padding: 9px 12px; background: white; color: #9a4d18; cursor: pointer; font: 600 0.78rem 'Poppins', sans-serif; white-space: nowrap; transition: 0.2s ease; }
+        .senlab-import-btn:hover, .senlab-import-btn:focus-visible, .senlab-sub-btn:hover, .senlab-sub-btn:focus-visible { background: var(--primary); color: white; outline: none; }
+        .senlab-sub-btn { margin-top: 10px; background: #fffaf3; }
+        .senlab-status { margin: -8px 0 18px; color: #47715c; font-size: 0.82rem; }
+        .senlab-substitution-result { margin-top: 12px; padding: 11px 12px; border-radius: 7px; background: #f0f7f4; border-left: 3px solid var(--success); color: #315c48; font-size: 0.82rem; line-height: 1.5; }
+        @media (max-width: 600px) { .senlab-import-bar { align-items: stretch; flex-direction: column; } .senlab-import-btn, .senlab-sub-btn { width: 100%; } }
         .sub-notes-box h4 { margin: 0 0 8px 0; color: #b88230; }
         .effect-text { font-style: italic; color: #666; background: rgba(255,255,255,0.7); padding: 8px; border-radius: 4px; margin-top: 6px; }
         .lab-results-grid { display: grid; grid-template-columns: 10fr 9fr; gap: 20px; }
@@ -590,6 +598,11 @@
             
             <h2><i class="fa-solid fa-flask"></i> SenLab: Ingredient Laboratory</h2>
             <p class="lab-subtitle">Experiment with formulas, track nutrition, and discover smart structural substitutions.</p>
+
+            <div class="senlab-import-bar">
+                <p id="senlabImportStatus">Import a recipe formula from Diagnoser to start with the ingredients already detected.</p>
+                <button type="button" class="senlab-import-btn" onclick="openSenlabWithDiagnoser()"><i class="fa-solid fa-file-import"></i> Import from Diagnoser</button>
+            </div>
 
             <div class="lab-workbench">
                 <div class="lab-inputs">
@@ -911,6 +924,8 @@
             amounts.eggs = findAmount(['eggs', 'egg']);
             amounts.acid = findAmount(['buttermilk', 'yogurt', 'lemon juice', 'vinegar', 'natural cocoa', 'cocoa']);
 
+            lastDiagnoserFormula = amounts;
+            lastDiagnoserTitle = recipe.title;
             clearDiagnoserFormula();
             document.getElementById('sc-target').value = recipe.title;
             Object.entries(amounts).forEach(([key, value]) => setDiagnoserInput(`sc-${key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`, value));
@@ -920,7 +935,7 @@
             document.getElementById('sencal-app').scrollIntoView({ behavior: 'smooth', block: 'start' });
             const notice = document.getElementById('baseline-comparison');
             notice.style.display = 'block';
-            notice.innerHTML = `<div class="info-box" style="margin-top:5px;padding:12px;font-size:0.85rem;"><strong><i class="fa-solid fa-file-import"></i> Imported from ${recipe.title}</strong><br><span>Review the detected weights below. Mixed units or ingredient wording may need a quick manual check.</span></div>`;
+            notice.innerHTML = `<div class="info-box" style="margin-top:5px;padding:12px;font-size:0.85rem;"><strong><i class="fa-solid fa-file-import"></i> Imported from ${recipe.title}</strong><br><span>Review the detected weights below. Mixed units or ingredient wording may need a quick manual check.</span><br><button type="button" class="senlab-import-btn" style="margin-top:10px;" onclick="openSenlabWithDiagnoser()"><i class="fa-solid fa-flask"></i> Send formula to SenLab</button></div>`;
         }
 
         function getSymptomDiagnosis(symptom, type, metrics) {
@@ -1956,6 +1971,8 @@ async function sendChatMessage(retryText = null) {
       // ==========================================
 let senLabDatabase = {}; 
 let activeLabMixture = [];
+let lastDiagnoserFormula = null;
+let lastDiagnoserTitle = '';
 
 // 1. Connection Engine: Loads the JSON file and builds the menu
 async function loadSenLabData() {
@@ -2017,7 +2034,99 @@ function updateSubNotes() {
             <h4><i class="fa-solid fa-vial-circle-check"></i> Substitution Blueprint</h4>
             <p><strong>If out of stock:</strong> Use <u>${sub.altName}</u> (${sub.ratio}).</p>
             <p class="effect-text"><strong>Effect:</strong> ${sub.effect}</p>
+            <button type="button" class="senlab-sub-btn" onclick="applySelectedSubstitution()"><i class="fa-solid fa-arrows-rotate"></i> Apply this substitution</button>
+            <div id="senlabSubstitutionResult" class="senlab-substitution-result" hidden></div>
         `;
+    }
+}
+
+function resolveLabIngredientKey(label) {
+    const normalized = label.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const aliases = {
+        'instant yeast': 'active_dry_yeast',
+        'whole wheat flour': 'bread_flour',
+        'bread flour partial replacement': 'bread_flour',
+        'neutral oil canola grapeseed': 'olive_oil',
+        'coconut oil': 'olive_oil',
+        'white sugar molasses': 'granulated_sugar',
+        'table salt': 'salt',
+        'baking powder': 'baking_powder',
+        'baking soda cream of tartar': 'baking_soda',
+        'lemon juice white vinegar': 'citric_acid',
+        'natural cocoa powder': 'dutch_cocoa_powder',
+        'egg yolks': 'eggs',
+        'aquafaba chickpea liquid': 'oat_milk'
+    };
+    if (aliases[normalized] && senLabDatabase[aliases[normalized]]) return aliases[normalized];
+    return Object.keys(senLabDatabase).find(key => {
+        const name = senLabDatabase[key].name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+        return name === normalized || name.includes(normalized) || normalized.includes(name);
+    }) || null;
+}
+
+function ensureImportedLabItem(key, name, weight) {
+    if (!weight || weight <= 0) return;
+    if (!senLabDatabase[key]) {
+        senLabDatabase[key] = { name, calories: 0, fat: 0, protein: 0, carbohydrates: 0, vitamins: ['Not in nutrition database'], functional_role: 'Imported formula ingredient.', substitution: { altName: name, ratio: 'Manual review', effect: 'This imported ingredient is available for formula editing but has no nutrition profile in the current database.' } };
+    }
+    const existing = activeLabMixture.find(item => item.key === key);
+    if (existing) existing.weight += weight;
+    else activeLabMixture.push({ key, name: senLabDatabase[key].name, weight });
+}
+
+async function openSenlabWithDiagnoser() {
+    if (!lastDiagnoserFormula) {
+        const status = document.getElementById('senlabImportStatus');
+        if (status) status.textContent = 'Analyze a recipe first, then send its detected formula here.';
+        await toggleSenlab();
+        return;
+    }
+    await loadSenLabData();
+    activeLabMixture = [];
+    const formula = lastDiagnoserFormula;
+    ensureImportedLabItem(lastDiagnoserTitle.toLowerCase().includes('cake') ? 'cake_flour' : 'all_purpose_flour', 'Imported flour', formula.flour);
+    ensureImportedLabItem('water', 'Water', formula.water);
+    ensureImportedLabItem('whole_milk', 'Whole Milk', formula.milkLiquid);
+    ensureImportedLabItem('milk_powder_whole', 'Dry Milk Powder (Whole)', formula.milkPowder);
+    ensureImportedLabItem('salt', 'Kosher Salt / Sea Salt', formula.salt);
+    ensureImportedLabItem('active_dry_yeast', 'Active Dry Yeast', formula.yeast);
+    ensureImportedLabItem('sourdough_starter', 'Sourdough Starter (100% Hydration)', formula.starter);
+    ensureImportedLabItem('baking_powder', 'Baking Powder (Double-Acting)', formula.bakingPowder);
+    ensureImportedLabItem('baking_soda', 'Baking Soda (Sodium Bicarbonate)', formula.bakingSoda);
+    ensureImportedLabItem('butter', 'Unsalted Butter', formula.butter);
+    ensureImportedLabItem('granulated_sugar', 'Granulated Sugar (Sucrose)', formula.sugar);
+    ensureImportedLabItem('eggs', 'Whole Eggs', formula.eggs);
+    ensureImportedLabItem('imported_acid_or_cocoa', 'Acid or cocoa detected by Diagnoser', formula.acid);
+    calculateLabNutrition();
+    const lab = document.getElementById('senlab-app');
+    const trigger = document.querySelector('[aria-controls="senlab-app"]');
+    lab.style.display = 'block';
+    trigger.setAttribute('aria-expanded', 'true');
+    document.getElementById('senlabImportStatus').textContent = `Imported detected formula from ${lastDiagnoserTitle}. Review weights and apply a substitution below.`;
+    lab.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function applySelectedSubstitution() {
+    const ingKey = document.getElementById('labIngredient').value;
+    const itemData = senLabDatabase[ingKey];
+    const result = document.getElementById('senlabSubstitutionResult');
+    if (!itemData || !itemData.substitution || !result) return;
+    const sub = itemData.substitution;
+    const currentWeight = parseFloat(document.getElementById('labWeight').value) || 0;
+    const replacementKey = resolveLabIngredientKey(sub.altName);
+    const ratioMatch = String(sub.ratio).match(/(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)/);
+    const multiplier = ratioMatch ? parseFloat(ratioMatch[2]) / parseFloat(ratioMatch[1]) : 1;
+    const replacementWeight = currentWeight * multiplier;
+    if (replacementKey && currentWeight > 0) {
+        const selectedIndex = activeLabMixture.findIndex(item => item.key === ingKey);
+        if (selectedIndex > -1) activeLabMixture.splice(selectedIndex, 1);
+        ensureImportedLabItem(replacementKey, senLabDatabase[replacementKey].name, replacementWeight);
+        calculateLabNutrition();
+        result.hidden = false;
+        result.innerHTML = `<strong>Applied:</strong> Replaced ${itemData.name} with ${replacementWeight.toFixed(1)}g ${senLabDatabase[replacementKey].name}. <span>${sub.effect}</span>`;
+    } else {
+        result.hidden = false;
+        result.innerHTML = `<strong>Manual substitution:</strong> Use ${sub.altName} at ${sub.ratio}. ${sub.effect}`;
     }
 }
 
@@ -2080,6 +2189,8 @@ function calculateLabNutrition() {
 
 function clearLab() {
     activeLabMixture = [];
+    const status = document.getElementById('senlabImportStatus');
+    if (status) status.textContent = 'Lab cleared. Import a detected formula from Diagnoser or add ingredients manually.';
     calculateLabNutrition();
 }
 
