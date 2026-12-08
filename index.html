@@ -330,20 +330,39 @@
         
         .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(44, 30, 22, 0.8); display: flex; justify-content: center; align-items: center; z-index: 3000; opacity: 0; visibility: hidden; transition: 0.3s; }
         .modal-overlay.active { opacity: 1; visibility: visible; }
-        .modal-content { background: #fcf9f6; width: 90%; max-width: 500px; height: 75vh; border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 15px 40px rgba(0,0,0,0.3); transform: translateY(20px); transition: 0.3s; border: 1px solid #e2e1dc; }
+        .modal-content { background: #fcf9f6; width: min(94%, 700px); height: min(84vh, 780px); border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 15px 40px rgba(0,0,0,0.3); transform: translateY(20px); transition: 0.3s; border: 1px solid #e2e1dc; }
         .modal-overlay.active .modal-content { transform: translateY(0); }
         
         .modal-header { padding: 20px; background: white; border-bottom: 2px solid var(--primary); display: flex; justify-content: space-between; align-items: center; }
         .modal-header h2 { margin: 0; font-size: 1.5rem; color: var(--dark); font-family: 'Playfair Display', serif; }
-        #glossarySearch { margin: 15px 20px; padding: 12px 15px; border: 1px solid #d1d0cb; border-radius: 8px; font-family: 'Poppins', sans-serif; outline: none; font-size: 0.95rem; }
+        .glossary-intro { margin: 14px 20px 0; color: #75685e; font-size: 0.8rem; line-height: 1.5; }
+        .glossary-search-wrap { position: relative; margin: 12px 20px 0; }
+        .glossary-search-wrap i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+        #glossarySearch { width: 100%; margin: 0; padding: 12px 15px 12px 40px; border: 1px solid #d1d0cb; border-radius: 8px; font-family: 'Poppins', sans-serif; outline: none; font-size: 0.95rem; }
         #glossarySearch:focus { border-color: var(--primary); box-shadow: 0 0 5px rgba(212, 138, 68, 0.2); }
-        
-        .glossary-list { flex: 1; overflow-y: auto; padding: 0 20px 20px 20px; }
-        .glossary-item { padding: 15px 0; border-bottom: 1px dashed #eaeaea; }
+        .glossary-filter-row { display: flex; gap: 7px; flex-wrap: wrap; padding: 12px 20px 4px; }
+        .glossary-filter { border: 1px solid rgba(140, 106, 81, 0.28); border-radius: 999px; padding: 6px 10px; background: white; color: var(--dark); cursor: pointer; font: 600 0.7rem 'Poppins', sans-serif; transition: 0.2s ease; }
+        .glossary-filter:hover, .glossary-filter:focus-visible { border-color: var(--primary); color: var(--primary); outline: none; }
+        .glossary-filter.active { background: var(--dark); border-color: var(--dark); color: white; }
+        .glossary-featured { margin: 8px 20px 10px; padding: 12px; border: 1px solid rgba(212, 138, 68, 0.3); border-radius: 10px; background: #fff7ed; }
+        .glossary-featured[hidden] { display: none; }
+        .glossary-featured-title { margin-bottom: 7px; color: var(--dark); font: 600 0.82rem 'Poppins', sans-serif; }
+        .glossary-featured-links { display: flex; gap: 6px; flex-wrap: wrap; }
+        .glossary-featured-links button, .glossary-related button { border: 0; padding: 0; background: transparent; color: #9a4d18; cursor: pointer; font: 600 0.76rem 'Poppins', sans-serif; text-decoration: underline; }
+        .glossary-featured-links button:hover, .glossary-featured-links button:focus-visible, .glossary-related button:hover, .glossary-related button:focus-visible { color: var(--dark); outline: none; }
+        .glossary-status { margin: 0 20px 8px; color: var(--muted); font-size: 0.72rem; }
+        .glossary-list { flex: 1; overflow-y: auto; padding: 0 20px 20px; scroll-behavior: smooth; }
+        .glossary-item { padding: 15px 0; border-bottom: 1px dashed #eaeaea; scroll-margin-top: 12px; }
         .glossary-item:last-child { border-bottom: none; }
-        .glossary-term { font-weight: 600; color: var(--primary); font-size: 1.1rem; margin-bottom: 5px; display: flex; align-items: center; gap: 8px; }
-        .glossary-term::before { content: '📖'; font-size: 0.9rem; }
-        .glossary-def { font-size: 0.9rem; color: #4a4a4a; line-height: 1.6; }
+        .glossary-term-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 5px; }
+        .glossary-term { font-weight: 600; color: var(--primary); font-size: 1.05rem; display: flex; align-items: center; gap: 8px; }
+        .glossary-term::before { content: '✦'; font-size: 0.75rem; color: var(--custard); }
+        .glossary-category { flex: 0 0 auto; padding: 3px 7px; border-radius: 999px; background: rgba(125, 155, 131, 0.14); color: #47715c; font-size: 0.63rem; font-weight: 600; }
+        .glossary-def { font-size: 0.86rem; color: #4a4a4a; line-height: 1.6; }
+        .glossary-related { margin-top: 8px; color: var(--muted); font-size: 0.72rem; }
+        .glossary-related button + button::before { content: ' · '; color: #b8a99e; text-decoration: none; display: inline-block; margin: 0 4px; }
+        .glossary-empty { padding: 28px 10px; color: var(--muted); text-align: center; }
+        @media (max-width: 600px) { .modal-content { width: 100%; height: 92vh; border-radius: 14px 14px 0 0; align-self: flex-end; } .modal-header { padding: 16px; } .glossary-intro, .glossary-search-wrap, .glossary-filter-row, .glossary-featured, .glossary-list { margin-left: 14px; margin-right: 14px; } .glossary-status { margin-left: 14px; margin-right: 14px; } .glossary-list { padding-left: 0; padding-right: 0; } .glossary-term-row { align-items: flex-start; flex-direction: column; gap: 5px; } }
         
         /* ------------------------------------- */
         /* AI CHAT BOT CSS                       */
@@ -676,8 +695,15 @@
                 <h2 id="glossaryTitle">Kitchen Glossary</h2>
                 <button type="button" class="chat-close-btn" aria-label="Close kitchen glossary" onclick="closeGlossary(event)">✕</button>
             </div>
-            <label class="sr-only" for="glossarySearch">Search glossary terms</label>
-            <input type="search" id="glossarySearch" placeholder="Search terms (e.g. Autolyse)..." oninput="filterGlossary()">
+            <p class="glossary-intro">Learn the terms behind better bread, pastry, and kitchen decisions.</p>
+            <div class="glossary-search-wrap">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <label class="sr-only" for="glossarySearch">Search glossary terms</label>
+                <input type="search" id="glossarySearch" placeholder="Search terms or definitions..." oninput="filterGlossary()">
+            </div>
+            <div class="glossary-filter-row" id="glossaryFilters" aria-label="Glossary categories"></div>
+            <div class="glossary-featured" id="glossaryFeatured"></div>
+            <p class="glossary-status" id="glossaryStatus" aria-live="polite"></p>
             <div class="glossary-list" id="glossaryList">
                 <div style="text-align:center; padding: 20px; color: #888;">
                     <i class="fa-solid fa-spinner fa-spin"></i> Opening the books...
@@ -778,6 +804,46 @@
         // BAKING DICTIONARY ENGINE
         // ==========================================
         let dictionaryData = {};
+        let glossaryCategory = 'All';
+        const glossaryCategoryRules = {
+            'Ingredients': ['flour', 'yeast', 'sugar', 'butter', 'cocoa', 'starch', 'malt', 'gelatin', 'glucose', 'cream', 'egg', 'wheat', 'rye', 'spelt', 'semolina', 'shortening', 'panko', 'salt', 'acid', 'lecithin', 'emulsifier'],
+            'Fermentation': ['ferment', 'proof', 'starter', 'levain', 'sourdough', 'preferment', 'poolish', 'biga', 'yeast', 'retard', 'refresh', 'bulk'],
+            'Techniques': ['method', 'fold', 'knead', 'laminat', 'scal', 'score', 'mix', 'bake', 'preshape', 'round', 'sablage', 'autolyse', 'macaronage', 'creaming', 'blind baking', 'cut-in'],
+            'Equipment': ['oven', 'pan', 'scraper', 'chiller', 'refractometer', 'mixer', 'sheeter', 'hygrometer', 'proofer', 'bag', 'tip', 'lame', 'cloche', 'silpat', 'mandoline', 'peel', 'rolling pin'],
+            'Troubleshooting': ['staling', 'seize', 'blister', 'collapse', 'conditioner', 'retrogradation', 'friction', 'allergen', 'oxidation', 'porosity', 'browning']
+        };
+        const glossaryFeaturedTerms = ['Hydration', "Baker's Percentage", 'Autolyse', 'Gluten', 'Proofing', 'DDT (Desired Dough Temperature)'];
+        const glossaryRelatedTerms = {
+            'Hydration': ["Baker's Percentage", 'Gluten', 'Autolyse'],
+            'Autolyse': ['Hydration', 'Gluten', 'Kneading'],
+            'Proofing': ['Bulk Fermentation', 'Final Proof', 'Fermentation'],
+            'Gluten': ['Gliadin', 'Glutenin', 'Hydration'],
+            "Baker's Percentage": ['Scaling', 'Hydration', 'Standardized Recipe'],
+            'DDT (Desired Dough Temperature)': ['Friction Factor', 'Room Temperature', 'Fermentation']
+        };
+
+        function slugifyGlossaryTerm(term) {
+            return term.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        }
+
+        function getGlossaryCategory(term, def) {
+            const text = `${term} ${def}`.toLowerCase();
+            for (const [category, rules] of Object.entries(glossaryCategoryRules)) {
+                if (rules.some(rule => text.includes(rule))) return category;
+            }
+            return 'Baking Science';
+        }
+
+        function getFilteredGlossary() {
+            const query = document.getElementById('glossarySearch')?.value.trim().toLowerCase() || '';
+            const filtered = {};
+            for (const [term, def] of Object.entries(dictionaryData)) {
+                const matchesQuery = !query || term.toLowerCase().includes(query) || def.toLowerCase().includes(query);
+                const matchesCategory = glossaryCategory === 'All' || getGlossaryCategory(term, def) === glossaryCategory;
+                if (matchesQuery && matchesCategory) filtered[term] = def;
+            }
+            return filtered;
+        }
 
         async function openGlossary() {
             const modal = document.getElementById('glossaryModal');
@@ -790,6 +856,7 @@
             if (Object.keys(dictionaryData).length === 0) {
                 try {
                     const res = await fetch('dictionary.json');
+                    if (!res.ok) throw new Error(`Dictionary request failed: ${res.status}`);
                     dictionaryData = await res.json();
                     
                     const sortedKeys = Object.keys(dictionaryData).sort();
@@ -798,10 +865,17 @@
                     dictionaryData = sortedData;
                     
                     renderGlossary(dictionaryData);
+                    renderGlossaryFilters();
+                    renderGlossaryFeatured();
                 } catch (e) {
-                    document.getElementById('glossaryList').innerHTML = '<p style="color:var(--alert); text-align:center; margin-top:20px;">Could not load the dictionary. Did you create dictionary.json in GitHub?</p>';
+                    document.getElementById('glossaryList').innerHTML = '<p class="glossary-empty" style="color:var(--alert);">Could not load the dictionary. Please try opening the Glossary again.</p>';
                 }
+            } else {
+                renderGlossaryFilters();
+                renderGlossaryFeatured();
+                renderGlossary(dictionaryData);
             }
+            focusGlossaryHash();
         }
 
         function closeGlossary(e) {
@@ -812,35 +886,77 @@
             }
         }
 
-        function renderGlossary(data) {
+        function renderGlossary(data = dictionaryData) {
             const list = document.getElementById('glossaryList');
             if(!list) return;
             list.innerHTML = '';
+            const entries = Object.entries(data);
+            const status = document.getElementById('glossaryStatus');
+            if (status) status.textContent = `${entries.length} term${entries.length === 1 ? '' : 's'}${glossaryCategory === 'All' ? '' : ` in ${glossaryCategory}`}`;
             
-            if (Object.keys(data).length === 0) {
-                list.innerHTML = '<p style="text-align:center; color:#888; margin-top:20px;">No matching terms found.</p>';
+            if (entries.length === 0) {
+                list.innerHTML = '<p class="glossary-empty">No matching terms found. Try another search or category.</p>';
                 return;
             }
 
-            for (const [term, def] of Object.entries(data)) {
+            for (const [term, def] of entries) {
+                const related = (glossaryRelatedTerms[term] || []).filter(relatedTerm => dictionaryData[relatedTerm]);
                 list.innerHTML += `
-                    <div class="glossary-item">
-                        <div class="glossary-term">${term}</div>
+                    <article class="glossary-item" id="glossary-${slugifyGlossaryTerm(term)}">
+                        <div class="glossary-term-row"><div class="glossary-term">${term}</div><span class="glossary-category">${getGlossaryCategory(term, def)}</span></div>
                         <div class="glossary-def">${def}</div>
-                    </div>`;
+                        ${related.length ? `<div class="glossary-related">Related: ${related.map(relatedTerm => `<button type="button" onclick="openGlossaryTerm('${relatedTerm.replace(/'/g, "\\'")}')">${relatedTerm}</button>`).join('')}</div>` : ''}
+                    </article>`;
             }
         }
 
-        function filterGlossary() {
-            const query = document.getElementById('glossarySearch').value.toLowerCase();
-            const filtered = {};
-            for (const [term, def] of Object.entries(dictionaryData)) {
-                if (term.toLowerCase().includes(query) || def.toLowerCase().includes(query)) {
-                    filtered[term] = def;
-                }
-            }
-            renderGlossary(filtered);
+        function renderGlossaryFilters() {
+            const container = document.getElementById('glossaryFilters');
+            if (!container) return;
+            const categories = ['All', ...Object.keys(glossaryCategoryRules), 'Baking Science'];
+            container.innerHTML = categories.map(category => `<button type="button" class="glossary-filter${glossaryCategory === category ? ' active' : ''}" aria-pressed="${glossaryCategory === category}" onclick="setGlossaryCategory('${category}')">${category}</button>`).join('');
         }
+
+        function renderGlossaryFeatured() {
+            const container = document.getElementById('glossaryFeatured');
+            if (!container) return;
+            const available = glossaryFeaturedTerms.filter(term => dictionaryData[term]);
+            container.innerHTML = available.length ? `<div class="glossary-featured-title"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Start here</div><div class="glossary-featured-links">${available.map(term => `<button type="button" onclick="openGlossaryTerm('${term.replace(/'/g, "\\'")}')">${term}</button>`).join('')}</div>` : '';
+            container.hidden = !available.length;
+        }
+
+        function setGlossaryCategory(category) {
+            glossaryCategory = category;
+            renderGlossaryFilters();
+            renderGlossary(getFilteredGlossary());
+        }
+
+        function openGlossaryTerm(term) {
+            const search = document.getElementById('glossarySearch');
+            if (search) search.value = '';
+            glossaryCategory = 'All';
+            renderGlossaryFilters();
+            renderGlossary(dictionaryData);
+            const id = `glossary-${slugifyGlossaryTerm(term)}`;
+            history.replaceState(null, '', `#${id}`);
+            document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function focusGlossaryHash() {
+            if (!location.hash.startsWith('#glossary-')) return;
+            document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function filterGlossary() {
+            renderGlossary(getFilteredGlossary());
+        }
+
+        window.addEventListener('hashchange', () => {
+            if (location.hash.startsWith('#glossary-')) openGlossary();
+        });
+        document.addEventListener('DOMContentLoaded', () => {
+            if (location.hash.startsWith('#glossary-')) openGlossary();
+        });
         
         // Sidebar Logic
         const menuBtn = document.getElementById('menuBtn');
