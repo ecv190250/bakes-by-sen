@@ -304,6 +304,22 @@
         .solution { color: var(--success); margin-top: 5px; font-size: 0.95rem; }
         .alert-diagnosis { color: var(--alert); }
         .info-box { background: #f0f7f4; padding: 15px; border-left: 4px solid var(--success); margin-top: 15px; border-radius: 4px; }
+        .diagnoser-tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 15px; margin: 20px 0 10px; }
+        .diagnoser-tool-card { background: #fff; border: 1px solid #e2e1dc; border-radius: 10px; padding: 14px; }
+        .diagnoser-tool-card label { display: block; margin-bottom: 7px; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #4a4a4a; }
+        .diagnoser-tool-card select { width: 100%; padding: 11px 12px; border: 1px solid #d1d0cb; border-radius: 6px; font: 500 0.9rem 'Poppins', sans-serif; color: var(--dark); background: #fffdfa; }
+        .diagnoser-tool-card select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 5px rgba(217, 119, 6, 0.2); }
+        .diagnoser-import-note { margin: 0; color: #6b625b; font-size: 0.78rem; line-height: 1.5; }
+        .diagnoser-import-btn { width: 100%; margin-top: 9px; padding: 10px 12px; border: 1px solid var(--primary); border-radius: 7px; background: #fff7ed; color: #9a4d18; cursor: pointer; font: 600 0.78rem 'Poppins', sans-serif; transition: 0.2s ease; }
+        .diagnoser-import-btn:hover, .diagnoser-import-btn:focus-visible { background: var(--primary); color: white; outline: none; }
+        .diagnoser-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 14px 0 4px; }
+        .diagnoser-summary-stat { padding: 11px; border-radius: 8px; background: #fffaf3; border: 1px solid rgba(212, 138, 68, 0.22); }
+        .diagnoser-summary-stat span { display: block; font-size: 0.7rem; color: #75685e; text-transform: uppercase; letter-spacing: 0.05em; }
+        .diagnoser-summary-stat strong { display: block; margin-top: 3px; font-size: 1.1rem; color: var(--dark); }
+        .symptom-diagnosis { background: #fff7ed; border: 1px solid rgba(217, 119, 6, 0.25); border-left: 4px solid var(--primary); padding: 14px; border-radius: 8px; margin-top: 14px; }
+        .symptom-diagnosis h4 { margin: 0 0 8px; color: var(--dark); font-family: 'Playfair Display', serif; font-size: 1.05rem; }
+        .symptom-diagnosis p { margin: 5px 0; font-size: 0.88rem; line-height: 1.55; }
+        @media (max-width: 600px) { .diagnoser-tools { grid-template-columns: 1fr; } }
 
         /* ------------------------------------- */
         /* KITCHEN GLOSSARY CSS                  */
@@ -499,6 +515,30 @@
                     <input type="text" id="sc-target" placeholder="e.g., Sourdough, Croissant, Tart, Choux, Muffin, Chimney Cake..." oninput="runSencal(); debouncedBaselineLookup()">
                 </div>
                 <div id="baseline-comparison" style="grid-column: 1 / -1; display: none; font-family: 'Poppins', sans-serif;"></div>
+            </div>
+
+            <div class="diagnoser-tools" aria-label="Diagnoser helpers">
+                <div class="diagnoser-tool-card">
+                    <label for="sc-symptom">What went wrong?</label>
+                    <select id="sc-symptom" onchange="runSencal()">
+                        <option value="none">I want a formula check</option>
+                        <option value="dense">It is too dense</option>
+                        <option value="dry">It is too dry</option>
+                        <option value="sticky">The dough or batter is too sticky</option>
+                        <option value="did-not-rise">It did not rise</option>
+                        <option value="collapsed">It collapsed or sank</option>
+                        <option value="dark">It browned too quickly</option>
+                        <option value="gummy">It is gummy inside</option>
+                        <option value="spread">It spread too much</option>
+                        <option value="bland">It tastes bland or too salty</option>
+                    </select>
+                    <p class="diagnoser-import-note">Choose a symptom for a practical next-batch adjustment.</p>
+                </div>
+                <div class="diagnoser-tool-card">
+                    <label>Recipe-aware analysis</label>
+                    <p class="diagnoser-import-note">Open a recipe and use “Analyze in Diagnoser” to import its ingredient list here.</p>
+                    <button type="button" class="diagnoser-import-btn" onclick="clearDiagnoserFormula()"><i class="fa-solid fa-rotate-left"></i> Clear imported formula</button>
+                </div>
             </div>
 
             <div class="sencal-section-title">The Foundation & Scaling</div>
@@ -825,6 +865,80 @@
             setTimeout(() => { document.body.classList.remove('printing-sencal'); }, 500);
         }
 
+        function setDiagnoserInput(id, value) {
+            const input = document.getElementById(id);
+            if (input) input.value = value > 0 ? Math.round(value * 10) / 10 : '';
+        }
+
+        function clearDiagnoserFormula() {
+            ['sc-target', 'sc-scale-target', 'sc-flour', 'sc-water', 'sc-milk-liquid', 'sc-milk-powder', 'sc-salt', 'sc-yeast', 'sc-starter', 'sc-baking-powder', 'sc-baking-soda', 'sc-acid', 'sc-butter', 'sc-sugar', 'sc-eggs'].forEach(id => setDiagnoserInput(id, 0));
+            document.getElementById('sc-symptom').value = 'none';
+            document.getElementById('baseline-comparison').style.display = 'none';
+            document.getElementById('sencal-output').style.display = 'none';
+        }
+
+        function analyzeRecipeInDiagnoser(recipeId) {
+            const recipe = globalRecipes.find(item => item.id === recipeId);
+            if (!recipe) return;
+            const parsed = new DOMParser().parseFromString(marked.parse(recipe.body), 'text/html');
+            const ingredientList = parsed.querySelector('ul');
+            const ingredientLines = ingredientList ? [...ingredientList.querySelectorAll('li')].map(item => item.textContent.toLowerCase()) : [parsed.body.textContent.toLowerCase()];
+            const amounts = { flour: 0, water: 0, milkLiquid: 0, milkPowder: 0, salt: 0, yeast: 0, starter: 0, bakingPowder: 0, bakingSoda: 0, acid: 0, butter: 0, sugar: 0, eggs: 0 };
+            const findAmount = (terms) => {
+                const line = ingredientLines.find(item => terms.some(term => item.includes(term)));
+                if (!line) return 0;
+                const metric = line.match(/(\d+(?:\.\d+)?)\s*(g|grams|kg|ml|oz)\b/i);
+                if (metric) {
+                    const value = parseFloat(metric[1]);
+                    const unit = metric[2].toLowerCase();
+                    return unit === 'kg' ? value * 1000 : unit === 'oz' ? value * 28.35 : value;
+                }
+                const count = line.match(/^\s*(\d+(?:\.\d+)?)(?:\s|$)/);
+                if (count && !/^\s*\d+(?:\.\d+)?\s*(?:cups?|tbsp|tablespoons?|tsp|teaspoons?)\b/i.test(line)) return parseFloat(count[1]);
+                return 0;
+            };
+            amounts.flour = findAmount(['flour', 'all-purpose flour', 'bread flour', 'cake flour', 'plain flour']);
+            amounts.water = findAmount(['water']);
+            amounts.milkLiquid = findAmount(['whole milk', 'milk', 'buttermilk', 'cream']);
+            amounts.milkPowder = findAmount(['milk powder']);
+            amounts.salt = findAmount(['salt']);
+            amounts.yeast = findAmount(['instant yeast', 'active dry yeast', 'fresh yeast', 'yeast']);
+            amounts.starter = findAmount(['sourdough starter', 'starter', 'levain']);
+            amounts.bakingPowder = findAmount(['baking powder']);
+            amounts.bakingSoda = findAmount(['baking soda']);
+            amounts.butter = findAmount(['butter', 'oil', 'shortening']);
+            amounts.sugar = findAmount(['brown sugar', 'caster sugar', 'granulated sugar', 'sugar']);
+            amounts.eggs = findAmount(['eggs', 'egg']);
+            amounts.acid = findAmount(['buttermilk', 'yogurt', 'lemon juice', 'vinegar', 'natural cocoa', 'cocoa']);
+
+            clearDiagnoserFormula();
+            document.getElementById('sc-target').value = recipe.title;
+            Object.entries(amounts).forEach(([key, value]) => setDiagnoserInput(`sc-${key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`, value));
+            runSencal();
+            document.getElementById('sencal-app').style.display = 'block';
+            document.querySelector('[aria-controls="sencal-app"]').setAttribute('aria-expanded', 'true');
+            document.getElementById('sencal-app').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            const notice = document.getElementById('baseline-comparison');
+            notice.style.display = 'block';
+            notice.innerHTML = `<div class="info-box" style="margin-top:5px;padding:12px;font-size:0.85rem;"><strong><i class="fa-solid fa-file-import"></i> Imported from ${recipe.title}</strong><br><span>Review the detected weights below. Mixed units or ingredient wording may need a quick manual check.</span></div>`;
+        }
+
+        function getSymptomDiagnosis(symptom, type, metrics) {
+            const { hydration, fatPct, sugarPct, saltPct, yeastPct, leavening } = metrics;
+            const guides = {
+                dense: ['Too dense', 'Check leavening, fermentation, and mixing strength. If this is bread, allow more proofing time. If it is cake or quick bread, avoid overmixing.', leavening === 0 ? 'Add or verify the correct leavening agent before changing the liquid.' : 'Use a longer proof or gentler mixing, depending on the product.'],
+                dry: ['Too dry', `The formula may be under-hydrated for ${type}. Your working hydration is ${hydration.toFixed(1)}%.`, 'Add liquid gradually in 2–3% flour increments, or reduce bake time and verify the oven temperature.'],
+                sticky: ['Too sticky', `Hydration is ${hydration.toFixed(1)}% before considering flour strength and temperature. Warm dough and weak flour can make this feel even wetter.`, 'Hold back 5–8% of the liquid, rest the dough for 20 minutes, then adjust instead of adding a large amount of raw flour.'],
+                'did-not-rise': ['Did not rise', `The formula shows ${yeastPct.toFixed(1)}% yeast and ${leavening.toFixed(1)}% total chemical leavening. Also check yeast freshness, dough temperature, and proofing time.`, 'Use a warm—not hot—proofing environment and wait for visible expansion instead of relying only on the clock.'],
+                collapsed: ['Collapsed or sank', 'Over-proofing, excess leavening, weak structure, or opening the oven too early are common causes.', `Your chemical leavening is ${(leavening - yeastPct).toFixed(1)}% of flour. Reduce excess leavener, strengthen the batter or dough, and confirm the bake is fully set before cooling.`],
+                dark: ['Browning too quickly', 'Sugar, milk, egg, and high oven heat all increase browning.', `Lower the oven by 10–15°C, move the tray lower, or tent with foil after the surface sets. Your sugar is ${sugarPct.toFixed(1)}% of flour.`],
+                gummy: ['Gummy inside', 'The center may be under-baked, too wet, or cut before the crumb finished setting.', 'Verify the center temperature or skewer test, extend the bake at a slightly lower temperature, and cool completely before slicing.'],
+                spread: ['Spread too much', 'Warm fat, excess sugar, low flour strength, or skipping the chill can all increase spread.', `Chill shaped dough for 30–60 minutes and check the fat ratio (${fatPct.toFixed(1)}% of flour) before changing multiple ingredients.`],
+                bland: ['Flavor balance needs attention', `Salt is ${saltPct.toFixed(1)}% of flour. Low salt can taste flat; excessive salt can dominate.`, 'For bread, a useful starting point is around 1.8–2.2% salt. Add flavor through fermentation, vanilla, spices, or toasted ingredients as appropriate.']
+            };
+            return guides[symptom] || null;
+        }
+
         // ==========================================
         // NEW: REAL-TIME API / BASELINE FETCH ENGINE
         // ==========================================
@@ -918,6 +1032,8 @@
             
             const bpPct = (bakingPowder / trueFlour) * 100;
             const bsPct = (bakingSoda / trueFlour) * 100;
+            const totalDough = flour + water + milkLiq + milkPow + salt + yeast + starter + bakingPowder + bakingSoda + acid + butter + sugar + eggs;
+            const totalLeavening = bpPct + bsPct + yeastPct;
 
             // Universal Baseline Detection
             let detectedType = "Standard Lean Bread";
@@ -975,6 +1091,17 @@
                     <br><span style="font-size: 0.85rem; color:#666;">(Calculated including liquids from milk and eggs)</span>
                 </div>
             `;
+            html += `<div class="diagnoser-summary-grid">
+                <div class="diagnoser-summary-stat"><span>Total formula</span><strong>${totalDough.toFixed(0)}g</strong></div>
+                <div class="diagnoser-summary-stat"><span>Flour base</span><strong>${trueFlour.toFixed(0)}g</strong></div>
+                <div class="diagnoser-summary-stat"><span>Salt</span><strong>${saltPct.toFixed(1)}%</strong></div>
+                <div class="diagnoser-summary-stat"><span>Leavening</span><strong>${totalLeavening.toFixed(1)}%</strong></div>
+            </div>`;
+            const symptom = document.getElementById('sc-symptom').value;
+            const symptomGuide = getSymptomDiagnosis(symptom, detectedType, { hydration, fatPct, sugarPct, saltPct, yeastPct, leavening: totalLeavening });
+            if (symptomGuide) {
+                html += `<div class="symptom-diagnosis"><h4><i class="fa-solid fa-stethoscope"></i> ${symptomGuide[0]}</h4><p><strong>Likely causes:</strong> ${symptomGuide[1]}</p><p><strong>Try next:</strong> ${symptomGuide[2]}</p></div>`;
+            }
 
             // --- NEW: PROFESSIONAL BAKER'S PERCENTAGE MATRIX ---
             html += `
@@ -1348,6 +1475,7 @@
                                 <hr style="border: 0; border-top: 1px solid #eee; margin: 2rem 0 1.5rem 0;" class="no-print">
                                 <div class="action-buttons no-print">
                                     <button class="comment-btn baking-mode-btn" onclick="startBakingMode('${safeTitle}')"><i class="fa-solid fa-fire" aria-hidden="true"></i> Start Baking</button>
+                                    <button class="comment-btn" onclick="analyzeRecipeInDiagnoser('${safeTitle}')"><i class="fa-solid fa-stethoscope" aria-hidden="true"></i> Analyze in Diagnoser</button>
                                     <button class="comment-btn" onclick="loadComments('${escapedTitle}', 'giscus-${safeTitle}', this)"><i class="fa-solid fa-comments"></i> Comments</button>
                                     ${printButtonHTML}
                                 </div>
