@@ -153,6 +153,43 @@
         .comment-btn:hover { background-color: var(--dark); }
         .comment-btn i { margin-right: 8px; }
         .print-btn { background-color: var(--muted); }
+        .baking-mode-btn { background: var(--dark); }
+        .baking-mode-btn:hover { background: var(--primary); }
+        .baking-overlay { position: fixed; inset: 0; z-index: 4000; display: flex; align-items: center; justify-content: center; padding: 1.25rem; background: rgba(44, 30, 22, 0.78); opacity: 0; visibility: hidden; transition: opacity 0.25s ease, visibility 0.25s ease; }
+        .baking-overlay.active { opacity: 1; visibility: visible; }
+        .baking-modal { width: min(100%, 900px); max-height: min(92vh, 900px); overflow: hidden; display: flex; flex-direction: column; background: var(--light); border: 2px solid rgba(242, 204, 120, 0.75); border-radius: 20px; box-shadow: 0 24px 70px rgba(0,0,0,0.32); transform: translateY(18px) scale(0.98); transition: transform 0.25s ease; }
+        .baking-overlay.active .baking-modal { transform: translateY(0) scale(1); }
+        .baking-modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.2rem 1.35rem; background: linear-gradient(135deg, var(--dark), #5d3827); color: var(--light); border-bottom: 3px solid var(--primary); }
+        .baking-mode-kicker { color: var(--custard); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
+        .baking-modal-header h2 { margin-top: 0.2rem; font-size: clamp(1.45rem, 4vw, 2.1rem); }
+        .baking-modal-close { width: 36px; height: 36px; flex: 0 0 36px; border: 1px solid rgba(255,255,255,0.35); border-radius: 50%; background: transparent; color: white; cursor: pointer; font-size: 1.2rem; }
+        .baking-modal-close:hover { background: rgba(255,255,255,0.15); }
+        .baking-modal-body { display: grid; grid-template-columns: minmax(210px, 0.8fr) minmax(0, 1.2fr); gap: 1.25rem; min-height: 0; overflow-y: auto; padding: 1.25rem; }
+        .baking-panel { padding: 1rem; border: 1px solid rgba(140, 106, 81, 0.2); border-radius: 14px; background: white; }
+        .baking-panel h3 { margin-bottom: 0.75rem; font-size: 1.25rem; }
+        .baking-ingredients { padding: 0; list-style: none; }
+        .baking-ingredient { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.55rem 0; border-bottom: 1px dashed rgba(140, 106, 81, 0.2); font-size: 0.88rem; line-height: 1.45; }
+        .baking-ingredient:last-child { border-bottom: 0; }
+        .baking-ingredient input { width: 18px; height: 18px; flex: 0 0 18px; margin-top: 0.12rem; accent-color: var(--primary); }
+        .baking-ingredient:has(input:checked) span { color: var(--muted); text-decoration: line-through; }
+        .baking-progress-label { display: flex; justify-content: space-between; gap: 1rem; color: var(--muted); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+        .baking-progress-track { height: 8px; margin: 0.5rem 0 1rem; overflow: hidden; border-radius: 99px; background: #f0e2d3; }
+        .baking-progress-track span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--primary); transition: width 0.25s ease; }
+        .baking-step { min-height: 150px; padding: 1rem; border-radius: 12px; background: #fffaf3; border-left: 4px solid var(--primary); font-size: 1.05rem; line-height: 1.7; }
+        .baking-step.empty { color: var(--muted); font-size: 0.9rem; }
+        .baking-step-nav { display: flex; justify-content: space-between; gap: 0.7rem; margin-top: 1rem; }
+        .baking-step-nav button, .baking-timer button, .baking-help-btn { border: 1px solid rgba(140, 106, 81, 0.3); border-radius: 999px; padding: 0.55rem 0.8rem; background: white; color: var(--dark); cursor: pointer; font: 600 0.75rem 'Poppins', sans-serif; }
+        .baking-step-nav button:hover:not(:disabled), .baking-timer button:hover, .baking-help-btn:hover { border-color: var(--primary); color: var(--primary); }
+        .baking-step-nav button:disabled { cursor: not-allowed; opacity: 0.4; }
+        .baking-timer { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px dashed rgba(140, 106, 81, 0.25); }
+        .baking-timer h3 { margin-bottom: 0.55rem; font-size: 1.1rem; }
+        .baking-timer-display { margin-bottom: 0.7rem; color: var(--dark); font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 600; letter-spacing: 0.08em; }
+        .baking-timer-buttons { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+        .baking-help-btn { margin-top: 1rem; background: var(--dark); color: white; }
+        .baking-modal-footer { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.85rem 1.25rem; border-top: 1px solid rgba(140, 106, 81, 0.18); background: #fffaf3; }
+        .baking-save-status { color: var(--muted); font-size: 0.72rem; }
+        @media (max-width: 700px) { .baking-overlay { align-items: flex-end; padding: 0; } .baking-modal { max-height: 96vh; border-radius: 20px 20px 0 0; } .baking-modal-body { grid-template-columns: 1fr; padding: 0.85rem; } .baking-panel { padding: 0.85rem; } .baking-modal-footer { padding: 0.75rem 0.85rem; } }
+        @media (prefers-reduced-motion: reduce) { .baking-overlay, .baking-modal { transition: none; } }
         .back-to-top { position: fixed; right: 110px; bottom: 30px; width: 42px; height: 42px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--dark); color: white; cursor: pointer; opacity: 0; visibility: hidden; transform: translateY(10px); transition: 0.25s ease; z-index: 1800; box-shadow: 0 8px 20px rgba(52, 32, 25, 0.2); }
         .back-to-top.visible { opacity: 1; visibility: visible; transform: translateY(0); }
 
@@ -592,6 +629,51 @@
                 <div style="text-align:center; padding: 20px; color: #888;">
                     <i class="fa-solid fa-spinner fa-spin"></i> Opening the books...
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="baking-overlay no-print" id="bakingModeOverlay" role="dialog" aria-modal="true" aria-labelledby="bakingModeTitle" onclick="closeBakingMode(event)">
+        <div class="baking-modal" onclick="event.stopPropagation()">
+            <div class="baking-modal-header">
+                <div>
+                    <div class="baking-mode-kicker"><i class="fa-solid fa-fire" aria-hidden="true"></i> Baking mode</div>
+                    <h2 id="bakingModeTitle">Ready when you are</h2>
+                </div>
+                <button type="button" class="baking-modal-close" onclick="closeBakingMode()" aria-label="Exit Baking Mode">✕</button>
+            </div>
+            <div class="baking-modal-body">
+                <section class="baking-panel" aria-labelledby="bakingIngredientsTitle">
+                    <h3 id="bakingIngredientsTitle"><i class="fa-solid fa-basket-shopping" aria-hidden="true"></i> Ingredients</h3>
+                    <ul class="baking-ingredients" id="bakingIngredients"></ul>
+                </section>
+                <section class="baking-panel" aria-labelledby="bakingStepsTitle">
+                    <div class="baking-progress-label"><span id="bakingStepLabel">Step 1 of 1</span><span id="bakingStepPercent">0%</span></div>
+                    <div class="baking-progress-track" aria-hidden="true"><span id="bakingStepProgress"></span></div>
+                    <h3 id="bakingStepsTitle">Your next step</h3>
+                    <div class="baking-step" id="bakingStepContent"></div>
+                    <div class="baking-step-nav">
+                        <button type="button" id="bakingPreviousStep" onclick="showBakingStep(bakingModeState.stepIndex - 1)"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Previous</button>
+                        <button type="button" id="bakingNextStep" onclick="showBakingStep(bakingModeState.stepIndex + 1)">Next step <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+                    </div>
+                    <div class="baking-timer" aria-labelledby="bakingTimerTitle">
+                        <h3 id="bakingTimerTitle"><i class="fa-solid fa-stopwatch" aria-hidden="true"></i> Kitchen timer</h3>
+                        <div class="baking-timer-display" id="bakingTimerDisplay" aria-live="polite">00:00</div>
+                        <div class="baking-timer-buttons">
+                            <button type="button" onclick="startBakingTimer(5)">5 min</button>
+                            <button type="button" onclick="startBakingTimer(10)">10 min</button>
+                            <button type="button" onclick="startBakingTimer(15)">15 min</button>
+                            <button type="button" onclick="startBakingTimer(30)">30 min</button>
+                            <button type="button" onclick="startBakingTimer(45)">45 min</button>
+                            <button type="button" onclick="stopBakingTimer()">Stop</button>
+                        </div>
+                    </div>
+                    <button type="button" class="baking-help-btn" onclick="askBakingModeAssistant()"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Ask about this step</button>
+                </section>
+            </div>
+            <div class="baking-modal-footer">
+                <span class="baking-save-status" id="bakingSaveStatus" aria-live="polite">Progress saves automatically</span>
+                <button type="button" class="comment-btn" onclick="closeBakingMode()">Exit Baking Mode</button>
             </div>
         </div>
     </div>
@@ -1265,6 +1347,7 @@
                                 <div>${marked.parse(post.body)}</div>
                                 <hr style="border: 0; border-top: 1px solid #eee; margin: 2rem 0 1.5rem 0;" class="no-print">
                                 <div class="action-buttons no-print">
+                                    <button class="comment-btn baking-mode-btn" onclick="startBakingMode('${safeTitle}')"><i class="fa-solid fa-fire" aria-hidden="true"></i> Start Baking</button>
                                     <button class="comment-btn" onclick="loadComments('${escapedTitle}', 'giscus-${safeTitle}', this)"><i class="fa-solid fa-comments"></i> Comments</button>
                                     ${printButtonHTML}
                                 </div>
@@ -1273,7 +1356,7 @@
                         </details>
                     `;
                     container.appendChild(div);
-                    globalRecipes.push({ title: post.title, img: post.img, body: post.body, category: post.category.toLowerCase(), element: div, details: div.querySelector('.recipe-details') });
+                    globalRecipes.push({ id: safeTitle, title: post.title, img: post.img, body: post.body, category: post.category.toLowerCase(), element: div, details: div.querySelector('.recipe-details') });
                 }
                 filterDisplayedRecipes(searchBar.value.toLowerCase().trim());
             } catch (e) { 
@@ -1400,6 +1483,165 @@
         function showNextRecipe() {
             if (bookIndex < bookMatches.length - 1) showBookRecipe(bookIndex + 1);
         }
+
+        let bakingModeState = { recipeId: '', title: '', ingredients: [], steps: [], checkedIngredients: [], stepIndex: 0, timerEnd: null };
+        let bakingTimerInterval = null;
+        let bakingWakeLock = null;
+
+        function bakingStorageKey(recipeId) { return `bakes-by-sen-baking-mode-${recipeId}`; }
+
+        function saveBakingProgress(message = 'Progress saves automatically') {
+            if (!bakingModeState.recipeId) return;
+            try {
+                localStorage.setItem(bakingStorageKey(bakingModeState.recipeId), JSON.stringify({
+                    checkedIngredients: bakingModeState.checkedIngredients,
+                    stepIndex: bakingModeState.stepIndex,
+                    timerEnd: bakingModeState.timerEnd
+                }));
+                document.getElementById('bakingSaveStatus').textContent = message;
+            } catch (error) { console.warn('Baking progress could not be saved:', error); }
+        }
+
+        function readBakingProgress(recipeId) {
+            try { return JSON.parse(localStorage.getItem(bakingStorageKey(recipeId)) || '{}'); }
+            catch (error) { return {}; }
+        }
+
+        function startBakingMode(recipeId) {
+            const recipe = globalRecipes.find(item => item.id === recipeId);
+            if (!recipe) return;
+            const parsed = new DOMParser().parseFromString(marked.parse(recipe.body), 'text/html');
+            const ingredientList = parsed.querySelector('ul');
+            const stepList = parsed.querySelector('ol');
+            const ingredients = ingredientList ? [...ingredientList.querySelectorAll(':scope > li')].map(item => item.textContent.trim()).filter(Boolean) : [];
+            let steps = stepList ? [...stepList.querySelectorAll(':scope > li')].map(item => item.textContent.trim()).filter(Boolean) : [];
+            if (!steps.length) steps = [...parsed.querySelectorAll('p')].map(item => item.textContent.trim()).filter(Boolean);
+            const saved = readBakingProgress(recipeId);
+            const usableSteps = steps.length ? steps : ['Read through the recipe, gather your ingredients, and bake at your own pace.'];
+            bakingModeState = {
+                recipeId, title: recipe.title, ingredients,
+                steps: usableSteps,
+                checkedIngredients: Array.isArray(saved.checkedIngredients) ? saved.checkedIngredients : [],
+                stepIndex: Math.min(Math.max(Number(saved.stepIndex) || 0, 0), usableSteps.length - 1),
+                timerEnd: Number(saved.timerEnd) > Date.now() ? Number(saved.timerEnd) : null
+            };
+            document.getElementById('bakingModeTitle').textContent = recipe.title;
+            renderBakingIngredients();
+            showBakingStep(bakingModeState.stepIndex, false);
+            renderBakingTimer();
+            document.getElementById('bakingModeOverlay').classList.add('active');
+            document.body.style.overflow = 'hidden';
+            document.querySelector('#bakingModeOverlay .baking-modal-close').focus();
+            requestBakingWakeLock();
+            if (bakingModeState.timerEnd) startBakingTimerLoop();
+        }
+
+        function renderBakingIngredients() {
+            const list = document.getElementById('bakingIngredients');
+            list.innerHTML = '';
+            if (!bakingModeState.ingredients.length) {
+                list.innerHTML = '<li class="baking-step empty">Ingredients will appear here when this recipe includes a list.</li>';
+                return;
+            }
+            bakingModeState.ingredients.forEach((ingredient, index) => {
+                const item = document.createElement('li');
+                item.className = 'baking-ingredient';
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox'; checkbox.id = `baking-ingredient-${index}`;
+                checkbox.checked = bakingModeState.checkedIngredients.includes(index);
+                checkbox.addEventListener('change', () => {
+                    if (checkbox.checked) bakingModeState.checkedIngredients = [...new Set([...bakingModeState.checkedIngredients, index])];
+                    else bakingModeState.checkedIngredients = bakingModeState.checkedIngredients.filter(itemIndex => itemIndex !== index);
+                    saveBakingProgress('Ingredient progress saved');
+                });
+                const label = document.createElement('label'); label.htmlFor = checkbox.id;
+                const text = document.createElement('span'); text.textContent = ingredient;
+                label.appendChild(text); item.append(checkbox, label); list.appendChild(item);
+            });
+        }
+
+        function showBakingStep(index, shouldSave = true) {
+            if (!bakingModeState.steps.length) return;
+            bakingModeState.stepIndex = Math.max(0, Math.min(index, bakingModeState.steps.length - 1));
+            const total = bakingModeState.steps.length;
+            const current = bakingModeState.stepIndex + 1;
+            const percent = Math.round((current / total) * 100);
+            document.getElementById('bakingStepLabel').textContent = `Step ${current} of ${total}`;
+            document.getElementById('bakingStepPercent').textContent = `${percent}%`;
+            document.getElementById('bakingStepProgress').style.width = `${percent}%`;
+            document.getElementById('bakingStepContent').textContent = bakingModeState.steps[bakingModeState.stepIndex];
+            document.getElementById('bakingPreviousStep').disabled = bakingModeState.stepIndex === 0;
+            document.getElementById('bakingNextStep').disabled = bakingModeState.stepIndex === total - 1;
+            if (shouldSave) saveBakingProgress('Step progress saved');
+        }
+
+        function startBakingTimer(minutes) {
+            if (!bakingModeState.recipeId) return;
+            bakingModeState.timerEnd = Date.now() + (minutes * 60 * 1000);
+            saveBakingProgress('Timer saved');
+            startBakingTimerLoop();
+        }
+
+        function startBakingTimerLoop() {
+            clearInterval(bakingTimerInterval);
+            tickBakingTimer();
+            bakingTimerInterval = setInterval(tickBakingTimer, 1000);
+        }
+
+        function tickBakingTimer() {
+            if (!bakingModeState.timerEnd) return renderBakingTimer();
+            const remaining = Math.max(0, bakingModeState.timerEnd - Date.now());
+            if (!remaining) {
+                bakingModeState.timerEnd = null;
+                clearInterval(bakingTimerInterval);
+                saveBakingProgress('Timer complete');
+            }
+            renderBakingTimer(remaining);
+        }
+
+        function renderBakingTimer(remaining = bakingModeState.timerEnd ? Math.max(0, bakingModeState.timerEnd - Date.now()) : 0) {
+            const totalSeconds = Math.ceil(remaining / 1000);
+            const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+            const seconds = String(totalSeconds % 60).padStart(2, '0');
+            document.getElementById('bakingTimerDisplay').textContent = `${minutes}:${seconds}`;
+        }
+
+        function stopBakingTimer() {
+            bakingModeState.timerEnd = null;
+            clearInterval(bakingTimerInterval);
+            saveBakingProgress('Timer stopped');
+            renderBakingTimer();
+        }
+
+        async function requestBakingWakeLock() {
+            if (!('wakeLock' in navigator)) return;
+            try { bakingWakeLock = await navigator.wakeLock.request('screen'); }
+            catch (error) { console.info('Screen wake lock is unavailable:', error); }
+        }
+
+        function closeBakingMode(event) {
+            if (event && event.target !== event.currentTarget) return;
+            saveBakingProgress();
+            document.getElementById('bakingModeOverlay').classList.remove('active');
+            if (bakingWakeLock) { bakingWakeLock.release().catch(() => {}); bakingWakeLock = null; }
+            if (!document.getElementById('chatWindow').classList.contains('active')) document.body.style.overflow = '';
+        }
+
+        function askBakingModeAssistant() {
+            const step = bakingModeState.steps[bakingModeState.stepIndex] || 'this recipe';
+            closeBakingMode();
+            const input = document.getElementById('chatInput');
+            input.value = `I am on this step: “${step}” What should I look for, and how can I tell it is going well?`;
+            if (!document.getElementById('chatWindow').classList.contains('active')) toggleChatWindow();
+            sendChatMessage();
+        }
+
+        document.addEventListener('keydown', event => {
+            if (!document.getElementById('bakingModeOverlay').classList.contains('active')) return;
+            if (event.key === 'Escape') closeBakingMode();
+            if (event.key === 'ArrowLeft') showBakingStep(bakingModeState.stepIndex - 1);
+            if (event.key === 'ArrowRight') showBakingStep(bakingModeState.stepIndex + 1);
+        });
 
         document.addEventListener('click', function(e) { if (!e.target.closest('.search-wrapper')) { suggestionsBox.style.display = 'none'; } });
 
