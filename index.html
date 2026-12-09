@@ -1006,13 +1006,23 @@
             document.getElementById('sencal-output').style.display = 'none';
         }
 
-        function analyzeRecipeInDiagnoser(recipeId) {
+        function analyzeRecipeInDiagnoser(recipeId, componentIndex = 'all') {
             const recipe = globalRecipes.find(item => item.id === recipeId);
             if (!recipe) return;
             const parsed = new DOMParser().parseFromString(marked.parse(recipe.body), 'text/html');
             const ingredientQuantity = /^\s*(?:\d+(?:\.\d+)?|[¼½¾⅓⅔⅛⅜⅝⅞])(?:\s|[-–]|$)/;
             const ingredientLists = [...parsed.querySelectorAll('ul')].filter(list => [...list.children].some(item => ingredientQuantity.test(item.textContent) || /\bto taste\b/i.test(item.textContent)));
-            const ingredientLines = ingredientLists.flatMap(list => [...list.children].filter(item => item.tagName === 'LI').map(item => item.textContent.toLowerCase()));
+            const componentSections = ingredientLists.map((list, index) => {
+                let heading = list.previousElementSibling;
+                while (heading && !/^H[1-6]$/.test(heading.tagName)) heading = heading.previousElementSibling;
+                return {
+                    name: heading ? heading.textContent.trim().replace(/\s+/g, ' ') : `Component ${index + 1}`,
+                    lines: [...list.children].filter(item => item.tagName === 'LI').map(item => item.textContent.toLowerCase())
+                };
+            });
+            const allIngredientLines = componentSections.flatMap(section => section.lines);
+            const selectedIndex = componentIndex === 'all' ? 'all' : Number(componentIndex);
+            const ingredientLines = selectedIndex === 'all' ? allIngredientLines : (componentSections[selectedIndex]?.lines || allIngredientLines);
             if (!ingredientLines.length) ingredientLines.push(parsed.body.textContent.toLowerCase());
             const amounts = { flour: 0, water: 0, milkLiquid: 0, milkPowder: 0, salt: 0, yeast: 0, starter: 0, bakingPowder: 0, bakingSoda: 0, acid: 0, butter: 0, sugar: 0, eggs: 0 };
             const containsPhrase = (line, phrase) => {
@@ -1089,6 +1099,9 @@
 
             lastDiagnoserFormula = amounts;
             lastDiagnoserTitle = recipe.title;
+            lastDiagnoserRecipeId = recipeId;
+            lastDiagnoserComponents = componentSections;
+            lastDiagnoserComponentIndex = selectedIndex;
             clearDiagnoserFormula();
             document.getElementById('sc-target').value = recipe.title;
             Object.entries(amounts).forEach(([key, value]) => setDiagnoserInput(`sc-${key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`, value));
@@ -1100,7 +1113,9 @@
             notice.style.display = 'block';
             const eggReview = lastDiagnoserEggCount > 0 && !amounts.eggs ? ` Egg count detected: ${lastDiagnoserEggCount}; enter the egg weight manually for accurate ratios.` : '';
             const conversionReview = lastDiagnoserImportNotes.length ? `<br><small><strong>Import notes:</strong> ${lastDiagnoserImportNotes.join(' ')}</small>` : '';
-            notice.innerHTML = `<div class="info-box" style="margin-top:5px;padding:12px;font-size:0.85rem;"><strong><i class="fa-solid fa-file-import"></i> Imported from ${recipe.title}</strong><br><span>Exact metric values are imported as written. Volume conversions are estimates; review all converted or manual-review values.${eggReview}</span>${conversionReview}<br><button type="button" class="senlab-import-btn" style="margin-top:10px;" onclick="openSenlabWithDiagnoser()"><i class="fa-solid fa-flask"></i> Send formula to SenLab</button></div>`;
+            const componentOptions = [{ value: 'all', label: 'All components' }, ...componentSections.map((section, index) => ({ value: index, label: section.name }))].map(option => `<option value="${option.value}" ${String(selectedIndex) === String(option.value) ? 'selected' : ''}>${option.label}</option>`).join('');
+            const componentPicker = componentSections.length > 1 ? `<br><label style="display:inline-flex;align-items:center;gap:6px;margin-top:10px;"><strong>Analyze component:</strong><select onchange="analyzeRecipeInDiagnoser('${recipe.id}', this.value)" style="padding:4px 7px;border:1px solid rgba(140,106,81,0.35);border-radius:6px;font:inherit;">${componentOptions}</select></label>` : '';
+            notice.innerHTML = `<div class="info-box" style="margin-top:5px;padding:12px;font-size:0.85rem;"><strong><i class="fa-solid fa-file-import"></i> Imported from ${recipe.title}</strong>${componentPicker}<br><span>Exact metric values are imported as written. Volume conversions are estimates; review all converted or manual-review values.${eggReview}</span>${conversionReview}<br><button type="button" class="senlab-import-btn" style="margin-top:10px;" onclick="openSenlabWithDiagnoser()"><i class="fa-solid fa-flask"></i> Send formula to SenLab</button></div>`;
         }
 
         function getSymptomDiagnosis(symptom, type, metrics) {
@@ -2140,6 +2155,9 @@ let lastDiagnoserFormula = null;
 let lastDiagnoserTitle = '';
 let lastDiagnoserEggCount = 0;
 let lastDiagnoserImportNotes = [];
+let lastDiagnoserRecipeId = '';
+let lastDiagnoserComponents = [];
+let lastDiagnoserComponentIndex = 'all';
 
 // 1. Connection Engine: Loads the JSON file and builds the menu
 async function loadSenLabData() {
