@@ -1013,8 +1013,14 @@
             const ingredientList = parsed.querySelector('ul');
             const ingredientLines = ingredientList ? [...ingredientList.querySelectorAll('li')].map(item => item.textContent.toLowerCase()) : [parsed.body.textContent.toLowerCase()];
             const amounts = { flour: 0, water: 0, milkLiquid: 0, milkPowder: 0, salt: 0, yeast: 0, starter: 0, bakingPowder: 0, bakingSoda: 0, acid: 0, butter: 0, sugar: 0, eggs: 0 };
-            const findAmount = (terms) => {
-                const line = ingredientLines.find(item => terms.some(term => item.includes(term)));
+            const containsPhrase = (line, phrase) => {
+                const words = line.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(Boolean);
+                const target = phrase.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(Boolean);
+                return target.length > 0 && words.some((_, index) => words.slice(index, index + target.length).join(' ') === target.join(' '));
+            };
+            const findLine = (terms, excludedTerms = []) => ingredientLines.find(item => terms.some(term => containsPhrase(item, term)) && !excludedTerms.some(term => containsPhrase(item, term)));
+            const findAmount = (terms, excludedTerms = []) => {
+                const line = findLine(terms, excludedTerms);
                 if (!line) return 0;
                 const metric = line.match(/(\d+(?:\.\d+)?)\s*(g|grams|kg|ml|oz)\b/i);
                 if (metric) {
@@ -1022,13 +1028,17 @@
                     const unit = metric[2].toLowerCase();
                     return unit === 'kg' ? value * 1000 : unit === 'oz' ? value * 28.35 : value;
                 }
-                const count = line.match(/^\s*(\d+(?:\.\d+)?)(?:\s|$)/);
-                if (count && !/^\s*\d+(?:\.\d+)?\s*(?:cups?|tbsp|tablespoons?|tsp|teaspoons?)\b/i.test(line)) return parseFloat(count[1]);
                 return 0;
+            };
+            const findCount = (terms, excludedTerms = []) => {
+                const line = findLine(terms, excludedTerms);
+                if (!line || /^\s*\d+(?:\.\d+)?\s*(?:cups?|tbsp|tablespoons?|tsp|teaspoons?)\b/i.test(line)) return 0;
+                const count = line.match(/^\s*(\d+(?:\.\d+)?)(?:\s|$)/);
+                return count ? parseFloat(count[1]) : 0;
             };
             amounts.flour = findAmount(['flour', 'all-purpose flour', 'bread flour', 'cake flour', 'plain flour']);
             amounts.water = findAmount(['water']);
-            amounts.milkLiquid = findAmount(['whole milk', 'milk', 'buttermilk', 'cream']);
+            amounts.milkLiquid = findAmount(['whole milk', 'milk', 'buttermilk', 'cream'], ['milk powder']);
             amounts.milkPowder = findAmount(['milk powder']);
             amounts.salt = findAmount(['salt']);
             amounts.yeast = findAmount(['instant yeast', 'active dry yeast', 'fresh yeast', 'yeast']);
@@ -1039,6 +1049,7 @@
             amounts.sugar = findAmount(['brown sugar', 'caster sugar', 'granulated sugar', 'sugar']);
             amounts.eggs = findAmount(['eggs', 'egg']);
             amounts.acid = findAmount(['buttermilk', 'yogurt', 'lemon juice', 'vinegar', 'natural cocoa', 'cocoa']);
+            lastDiagnoserEggCount = findCount(['eggs', 'egg']);
 
             lastDiagnoserFormula = amounts;
             lastDiagnoserTitle = recipe.title;
@@ -1051,7 +1062,8 @@
             document.getElementById('sencal-app').scrollIntoView({ behavior: 'smooth', block: 'start' });
             const notice = document.getElementById('baseline-comparison');
             notice.style.display = 'block';
-            notice.innerHTML = `<div class="info-box" style="margin-top:5px;padding:12px;font-size:0.85rem;"><strong><i class="fa-solid fa-file-import"></i> Imported from ${recipe.title}</strong><br><span>Review the detected weights below. Mixed units or ingredient wording may need a quick manual check.</span><br><button type="button" class="senlab-import-btn" style="margin-top:10px;" onclick="openSenlabWithDiagnoser()"><i class="fa-solid fa-flask"></i> Send formula to SenLab</button></div>`;
+            const eggReview = lastDiagnoserEggCount > 0 && !amounts.eggs ? ` Egg count detected: ${lastDiagnoserEggCount}; enter the egg weight manually for accurate ratios.` : '';
+            notice.innerHTML = `<div class="info-box" style="margin-top:5px;padding:12px;font-size:0.85rem;"><strong><i class="fa-solid fa-file-import"></i> Imported from ${recipe.title}</strong><br><span>Review the detected weights below. Mixed units or ingredient wording may need a quick manual check.${eggReview}</span><br><button type="button" class="senlab-import-btn" style="margin-top:10px;" onclick="openSenlabWithDiagnoser()"><i class="fa-solid fa-flask"></i> Send formula to SenLab</button></div>`;
         }
 
         function getSymptomDiagnosis(symptom, type, metrics) {
@@ -2089,6 +2101,7 @@ let senLabDatabase = {};
 let activeLabMixture = [];
 let lastDiagnoserFormula = null;
 let lastDiagnoserTitle = '';
+let lastDiagnoserEggCount = 0;
 
 // 1. Connection Engine: Loads the JSON file and builds the menu
 async function loadSenLabData() {
