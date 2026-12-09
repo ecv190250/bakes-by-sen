@@ -1010,15 +1010,18 @@
             const recipe = globalRecipes.find(item => item.id === recipeId);
             if (!recipe) return;
             const parsed = new DOMParser().parseFromString(marked.parse(recipe.body), 'text/html');
-            const ingredientList = parsed.querySelector('ul');
-            const ingredientLines = ingredientList ? [...ingredientList.querySelectorAll('li')].map(item => item.textContent.toLowerCase()) : [parsed.body.textContent.toLowerCase()];
+            const ingredientQuantity = /^\s*(?:\d+(?:\.\d+)?|[¼½¾⅓⅔⅛⅜⅝⅞])(?:\s|[-–]|$)/;
+            const ingredientLists = [...parsed.querySelectorAll('ul')].filter(list => [...list.children].some(item => ingredientQuantity.test(item.textContent) || /\bto taste\b/i.test(item.textContent)));
+            const ingredientLines = ingredientLists.flatMap(list => [...list.children].filter(item => item.tagName === 'LI').map(item => item.textContent.toLowerCase()));
+            if (!ingredientLines.length) ingredientLines.push(parsed.body.textContent.toLowerCase());
             const amounts = { flour: 0, water: 0, milkLiquid: 0, milkPowder: 0, salt: 0, yeast: 0, starter: 0, bakingPowder: 0, bakingSoda: 0, acid: 0, butter: 0, sugar: 0, eggs: 0 };
             const containsPhrase = (line, phrase) => {
                 const words = line.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(Boolean);
                 const target = phrase.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(Boolean);
                 return target.length > 0 && words.some((_, index) => words.slice(index, index + target.length).join(' ') === target.join(' '));
             };
-            const findLine = (terms, excludedTerms = []) => ingredientLines.find(item => terms.some(term => containsPhrase(item, term)) && !excludedTerms.some(term => containsPhrase(item, term)));
+            const findLines = (terms, excludedTerms = []) => ingredientLines.filter(item => terms.some(term => containsPhrase(item, term)) && !excludedTerms.some(term => containsPhrase(item, term)));
+            const findLine = (terms, excludedTerms = []) => findLines(terms, excludedTerms)[0];
             const volumeWeights = {
                 flour: { cup: 120, tbsp: 7.5, tsp: 2.5 },
                 water: { cup: 240, tbsp: 15, tsp: 5 },
@@ -1033,8 +1036,8 @@
                 bakingSoda: { tbsp: 14, tsp: 4.6 },
                 yeast: { tbsp: 9, tsp: 3 }
             };
+            const fractionValues = { '¼': 0.25, '½': 0.5, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': 0.125, '⅜': 0.375, '⅝': 0.625, '⅞': 0.875 };
             const parseLineAmount = (line, conversionKey) => {
-                const fractionValues = { '¼': 0.25, '½': 0.5, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': 0.125, '⅜': 0.375, '⅝': 0.625, '⅞': 0.875 };
                 const normalizedLine = line.replace(/(\d+)\s*([¼½¾⅓⅔⅛⅜⅝⅞])/g, (_, whole, fraction) => String(Number(whole) + fractionValues[fraction])).replace(/[¼½¾⅓⅔⅛⅜⅝⅞]/g, fraction => String(fractionValues[fraction]));
                 const metric = normalizedLine.match(/(\d+(?:\.\d+)?)\s*(g|grams|kg|ml|oz)\b/i);
                 if (metric) {
@@ -1058,20 +1061,20 @@
                 return converted;
             };
             const findAmount = (terms, excludedTerms = [], conversionKey = null) => {
-                const line = findLine(terms, excludedTerms);
-                if (!line) return 0;
-                return parseLineAmount(line, conversionKey);
+                return findLines(terms, excludedTerms).reduce((total, line) => total + parseLineAmount(line, conversionKey), 0);
             };
             const findCount = (terms, excludedTerms = []) => {
-                const line = findLine(terms, excludedTerms);
-                if (!line || /^\s*\d+(?:\.\d+)?\s*(?:cups?|tbsp|tablespoons?|tsp|teaspoons?)\b/i.test(line)) return 0;
-                const count = line.match(/^\s*(\d+(?:\.\d+)?)(?:\s|$)/);
-                return count ? parseFloat(count[1]) : 0;
+                return findLines(terms, excludedTerms).reduce((total, line) => {
+                    const normalizedLine = line.replace(/(\d+)\s*([¼½¾⅓⅔⅛⅜⅝⅞])/g, (_, whole, fraction) => String(Number(whole) + fractionValues[fraction])).replace(/[¼½¾⅓⅔⅛⅜⅝⅞]/g, fraction => String(fractionValues[fraction]));
+                    if (/^\s*\d+(?:\.\d+)?\s*(?:cups?|tbsp|tablespoons?|tsp|teaspoons?)\b/i.test(normalizedLine)) return total;
+                    const count = normalizedLine.match(/^\s*(\d+(?:\.\d+)?)(?:\s|$)/);
+                    return total + (count ? parseFloat(count[1]) : 0);
+                }, 0);
             };
             lastDiagnoserImportNotes = [];
             amounts.flour = findAmount(['flour', 'all-purpose flour', 'bread flour', 'cake flour', 'plain flour'], [], 'flour');
-            amounts.water = findAmount(['water'], [], 'water');
-            amounts.milkLiquid = findAmount(['whole milk', 'milk', 'buttermilk', 'cream'], ['milk powder'], 'milk');
+            amounts.water = findAmount(['water'], ['lemon juice', 'vinegar'], 'water');
+            amounts.milkLiquid = findAmount(['whole milk', 'milk', 'cream'], ['milk powder', 'buttermilk', 'yogurt'], 'milk');
             amounts.milkPowder = findAmount(['milk powder'], [], 'milkPowder');
             amounts.salt = findAmount(['salt'], [], 'salt');
             amounts.yeast = findAmount(['instant yeast', 'active dry yeast', 'fresh yeast', 'yeast'], [], 'yeast');
