@@ -2162,7 +2162,7 @@ function getActiveRecipeContext() {
     return {
         title: activeRecipe.title,
         category: activeRecipe.category,
-        instructions: activeRecipe.body.slice(0, 12000)
+        instructions: activeRecipe.body.slice(0, 4000)
     };
 }
 
@@ -2179,9 +2179,9 @@ function readInputValue(id) {
 function getAiBakingContext() {
     const formulaIds = ['sc-flour', 'sc-water', 'sc-milk-liquid', 'sc-milk-powder', 'sc-salt', 'sc-yeast', 'sc-starter', 'sc-baking-powder', 'sc-baking-soda', 'sc-acid', 'sc-cocoa', 'sc-butter', 'sc-sugar', 'sc-eggs', 'sc-vanilla'];
     const diagnoserFormula = Object.fromEntries(formulaIds.map(id => [id.replace(/^sc-/, ''), readInputValue(id)]));
-    const diagnosis = document.getElementById('sencal-output')?.innerText.trim().slice(0, 5000) || '';
+    const diagnosis = document.getElementById('sencal-output')?.innerText.trim().slice(0, 2500) || '';
     const senlab = {
-        ingredients: typeof activeLabMixture !== 'undefined' ? activeLabMixture.map(item => ({ name: item.name, weight: item.weight })) : [],
+        ingredients: typeof activeLabMixture !== 'undefined' ? activeLabMixture.slice(0, 30).map(item => ({ name: item.name, weight: item.weight })) : [],
         servings: readInputValue('labServings'),
         per100g: {
             calories: document.getElementById('label100Calories')?.textContent || '',
@@ -2201,6 +2201,7 @@ function getAiBakingContext() {
     };
     return {
         target: readInputValue('sc-target'),
+        flour: readInputValue('sc-flour'),
         diagnoserFormula,
         diagnosis,
         senlab,
@@ -2244,8 +2245,9 @@ async function requestSousChefAnswer(question, context) {
                 throw error;
             }
             if (!data.answer || typeof data.answer !== 'string') throw new Error('The proxy returned no answer.');
-            if (data.answer.includes('DIAGNOSTIC CODE') || data.answer.includes('WORKER ERROR')) throw new Error('The AI proxy reported a worker error.');
-            return data.answer;
+            const answer = data.answer.trim();
+            if (answer.length < 40 || /DIAGNOSTIC CODE|WORKER ERROR|massive rush|stuck in traffic/i.test(answer)) throw new Error('The AI proxy returned a temporary placeholder.');
+            return answer;
         } catch (error) {
             lastError = error;
             const retryable = error.name === 'AbortError' || error.retryable || !('retryable' in error);
