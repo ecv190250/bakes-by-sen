@@ -2215,7 +2215,8 @@ function getAiBakingContext() {
             protein: document.getElementById('labelServingProtein')?.textContent || ''
         },
         allergens: document.getElementById('senlabAllergens')?.textContent || '',
-        notes: document.getElementById('senlabFormulaNotes')?.textContent || ''
+        notes: document.getElementById('senlabFormulaNotes')?.textContent || '',
+        bakersNotes: document.getElementById('labBakersNotes')?.value || ''
     };
     return {
         target: readInputValue('sc-target'),
@@ -2790,6 +2791,10 @@ async function copySenlabNutritionFacts() {
 
 function clearLab() {
     activeLabMixture = [];
+    const bakersNotes = document.getElementById('labBakersNotes');
+    if (bakersNotes) bakersNotes.value = '';
+    const finishedWeight = document.getElementById('labFinishedWeight');
+    if (finishedWeight) finishedWeight.value = '';
     localStorage.removeItem(SENLAB_STORAGE_KEY);
     const status = document.getElementById('senlabImportStatus');
     if (status) status.textContent = 'Lab cleared. Import a detected formula from Diagnoser or add ingredients manually.';
