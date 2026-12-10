@@ -684,6 +684,9 @@
 
                     <label for="labServings">Servings / people:</label>
                     <input type="number" id="labServings" value="1" min="1" step="1" oninput="calculateLabNutrition()">
+                    <label for="labBakersNotes">Baker's notes (optional):</label>
+                    <textarea id="labBakersNotes" rows="3" placeholder="Example: Baked at 175°C for 32 minutes; cooled weight 680g." oninput="saveSenlabState()"></textarea>
+                    <small style="display:block;color:#765b4c;margin-top:4px;">Saved in this browser and included in printed/copied results.</small>
                     <label for="labFinishedWeight">Finished weight (g, optional):</label>
                     <input type="number" id="labFinishedWeight" min="1" step="0.1" placeholder="Leave blank to use formula weight" oninput="calculateLabNutrition()">
                     <small style="display:block;color:#765b4c;margin-top:4px;">Enter the cooled baked weight for a more realistic per-100g label. Leave blank for ingredient-weight estimates.</small>
@@ -713,24 +716,24 @@
                             <p>Per 100g of prepared formula</p>
                             <div class="nutrition-label-row major"><span>Calories</span><strong id="label100Calories">0 kcal</strong></div>
                             <div class="nutrition-label-row"><span>Total fat</span><strong id="label100Fat">0g</strong></div>
-                            <div class="nutrition-label-row sub"><span>Saturated fat</span><span class="nutrition-label-muted">Not tracked</span></div>
+                            <div class="nutrition-label-row sub"><span>Saturated fat</span><strong id="label100SaturatedFat">0g</strong></div>
                             <div class="nutrition-label-row"><span>Total carbohydrate</span><strong id="label100Carbs">0g</strong></div>
-                            <div class="nutrition-label-row sub"><span>Total sugars</span><span class="nutrition-label-muted">Not tracked</span></div>
-                            <div class="nutrition-label-row sub"><span>Dietary fiber</span><span class="nutrition-label-muted">Not tracked</span></div>
+                            <div class="nutrition-label-row sub"><span>Total sugars</span><strong id="label100Sugars">0g</strong></div>
+                            <div class="nutrition-label-row sub"><span>Dietary fiber</span><strong id="label100Fiber">0g</strong></div>
                             <div class="nutrition-label-row"><span>Protein</span><strong id="label100Protein">0g</strong></div>
-                            <div class="nutrition-label-row"><span>Sodium</span><span class="nutrition-label-muted">Not tracked</span></div>
+                            <div class="nutrition-label-row"><span>Sodium</span><strong id="label100Sodium">0mg</strong></div>
                         </section>
                         <section class="nutrition-label-card" aria-labelledby="nutritionServingHeading">
                             <h4 id="nutritionServingHeading">Nutrition facts</h4>
                             <p>Per serving / person (<span id="labelServingSize">0</span>g; <span id="labelServingCount">1</span> servings)</p>
                             <div class="nutrition-label-row major"><span>Calories</span><strong id="labelServingCalories">0 kcal</strong></div>
                             <div class="nutrition-label-row"><span>Total fat</span><strong id="labelServingFat">0g</strong></div>
-                            <div class="nutrition-label-row sub"><span>Saturated fat</span><span class="nutrition-label-muted">Not tracked</span></div>
+                            <div class="nutrition-label-row sub"><span>Saturated fat</span><strong id="labelServingSaturatedFat">0g</strong></div>
                             <div class="nutrition-label-row"><span>Total carbohydrate</span><strong id="labelServingCarbs">0g</strong></div>
-                            <div class="nutrition-label-row sub"><span>Total sugars</span><span class="nutrition-label-muted">Not tracked</span></div>
-                            <div class="nutrition-label-row sub"><span>Dietary fiber</span><span class="nutrition-label-muted">Not tracked</span></div>
+                            <div class="nutrition-label-row sub"><span>Total sugars</span><strong id="labelServingSugars">0g</strong></div>
+                            <div class="nutrition-label-row sub"><span>Dietary fiber</span><strong id="labelServingFiber">0g</strong></div>
                             <div class="nutrition-label-row"><span>Protein</span><strong id="labelServingProtein">0g</strong></div>
-                            <div class="nutrition-label-row"><span>Sodium</span><span class="nutrition-label-muted">Not tracked</span></div>
+                            <div class="nutrition-label-row"><span>Sodium</span><strong id="labelServingSodium">0mg</strong></div>
                         </section>
                     </div>
                     <button type="button" class="nutrition-copy-btn" onclick="copySenlabNutritionFacts()"><i class="fa-solid fa-copy" aria-hidden="true"></i> Copy nutrition facts</button>
@@ -740,8 +743,12 @@
                         <div class="nutri-stat"><span>Total Calories:</span> <strong id="totalCalories">0</strong> kcal</div>
                     <div class="nutri-stat"><span>Calories per 100g:</span> <strong id="caloriesPer100g">0</strong> kcal</div>
                     <div class="nutri-stat"><span>Total Fats:</span> <strong id="totalFats">0</strong>g</div>
+                    <div class="nutri-stat"><span>Total Saturated Fat:</span> <strong id="totalSaturatedFat">0</strong>g</div>
                     <div class="nutri-stat"><span>Total Protein:</span> <strong id="totalProtein">0</strong>g</div>
                     <div class="nutri-stat"><span>Total Carbohydrates:</span> <strong id="totalCarbs">0</strong>g</div>
+                    <div class="nutri-stat"><span>Total Sugars:</span> <strong id="totalSugars">0</strong>g</div>
+                    <div class="nutri-stat"><span>Dietary Fiber:</span> <strong id="totalFiber">0</strong>g</div>
+                    <div class="nutri-stat"><span>Sodium:</span> <strong id="totalSodium">0</strong>mg</div>
                     <div class="nutri-stat"><span>Key Vitamins/Minerals:</span> <span id="totalVitamins" class="vitamin-tags">None</span></div>
                     <div id="senlabPerServing" style="margin-top:12px; padding-top:10px; border-top:1px dashed rgba(140,106,81,0.28);">
                         <strong>Per serving</strong>
@@ -2189,6 +2196,10 @@ function getAiBakingContext() {
         per100g: {
             calories: document.getElementById('label100Calories')?.textContent || '',
             fat: document.getElementById('label100Fat')?.textContent || '',
+            saturatedFat: document.getElementById('label100SaturatedFat')?.textContent || '',
+            sugars: document.getElementById('label100Sugars')?.textContent || '',
+            fiber: document.getElementById('label100Fiber')?.textContent || '',
+            sodium: document.getElementById('label100Sodium')?.textContent || '',
             carbohydrates: document.getElementById('label100Carbs')?.textContent || '',
             protein: document.getElementById('label100Protein')?.textContent || ''
         },
@@ -2196,6 +2207,10 @@ function getAiBakingContext() {
             size: document.getElementById('labelServingSize')?.textContent || '',
             calories: document.getElementById('labelServingCalories')?.textContent || '',
             fat: document.getElementById('labelServingFat')?.textContent || '',
+            saturatedFat: document.getElementById('labelServingSaturatedFat')?.textContent || '',
+            sugars: document.getElementById('labelServingSugars')?.textContent || '',
+            fiber: document.getElementById('labelServingFiber')?.textContent || '',
+            sodium: document.getElementById('labelServingSodium')?.textContent || '',
             carbohydrates: document.getElementById('labelServingCarbs')?.textContent || '',
             protein: document.getElementById('labelServingProtein')?.textContent || ''
         },
@@ -2401,7 +2416,8 @@ function saveSenlabState() {
     try {
         const servings = document.getElementById('labServings')?.value || '1';
         const finishedWeight = document.getElementById('labFinishedWeight')?.value || '';
-        localStorage.setItem(SENLAB_STORAGE_KEY, JSON.stringify({ mixture: activeLabMixture, servings, finishedWeight }));
+        const bakersNotes = document.getElementById('labBakersNotes')?.value || '';
+        localStorage.setItem(SENLAB_STORAGE_KEY, JSON.stringify({ mixture: activeLabMixture, servings, finishedWeight, bakersNotes }));
     } catch (error) {
         console.warn('Could not save SenLab state:', error);
     }
@@ -2419,6 +2435,8 @@ function restoreSenlabState() {
         if (servings && Number(saved.servings) >= 1) servings.value = saved.servings;
         const finishedWeight = document.getElementById('labFinishedWeight');
         if (finishedWeight && Number(saved.finishedWeight) > 0) finishedWeight.value = saved.finishedWeight;
+        const bakersNotes = document.getElementById('labBakersNotes');
+        if (bakersNotes && typeof saved.bakersNotes === 'string') bakersNotes.value = saved.bakersNotes;
         calculateLabNutrition();
         if (validItems.length) {
             const status = document.getElementById('senlabImportStatus');
@@ -2628,7 +2646,7 @@ function addIngredientToLab() {
 }
 
 function calculateLabNutrition() {
-    let totals = { calories: 0, fat: 0, protein: 0, carbohydrates: 0, vitamins: new Set() };
+    let totals = { calories: 0, fat: 0, saturatedFat: 0, protein: 0, carbohydrates: 0, sugars: 0, fiber: 0, sodium: 0, vitamins: new Set() };
     let totalWeight = 0;
     let hasUnknownNutrition = false;
     const allergenSet = new Set();
@@ -2644,6 +2662,7 @@ function calculateLabNutrition() {
         const base = senLabDatabase[item.key];
         const factor = item.weight / 100;
         totalWeight += item.weight;
+        if (['calories', 'fat', 'saturated_fat', 'protein', 'carbohydrates', 'sugars', 'fiber', 'sodium'].some(field => !Number.isFinite(Number(base[field])))) hasUnknownNutrition = true;
         if (base.vitamins?.includes('Not in nutrition database')) hasUnknownNutrition = true;
         const ingredient = `${item.key} ${item.name}`.toLowerCase();
         if (/flour|rye|wheat|gluten|semolina|spelt|barley/.test(ingredient)) allergenSet.add('Wheat / gluten');
@@ -2658,6 +2677,10 @@ function calculateLabNutrition() {
         
         const itemCal = Math.round(base.calories * factor);
         const itemFat = parseFloat((base.fat * factor).toFixed(1));
+        const itemSaturatedFat = parseFloat((base.saturated_fat * factor).toFixed(1));
+        const itemSugars = parseFloat((base.sugars * factor).toFixed(1));
+        const itemFiber = parseFloat((base.fiber * factor).toFixed(1));
+        const itemSodium = parseFloat((base.sodium * factor).toFixed(1));
         const itemProtein = parseFloat((base.protein * factor).toFixed(1));
         const itemCarbs = parseFloat((base.carbohydrates * factor).toFixed(1));
         
@@ -2667,6 +2690,10 @@ function calculateLabNutrition() {
 
         totals.calories += itemCal;
         totals.fat += itemFat;
+        totals.saturatedFat += itemSaturatedFat;
+        totals.sugars += itemSugars;
+        totals.fiber += itemFiber;
+        totals.sodium += itemSodium;
         totals.protein += itemProtein;
         totals.carbohydrates += itemCarbs;
 
@@ -2686,10 +2713,18 @@ function calculateLabNutrition() {
     const servingSize = labelWeight > 0 ? labelWeight / servings : 0;
     document.getElementById('label100Calories').textContent = `${caloriesPer100g.toFixed(0)} kcal`;
     document.getElementById('label100Fat').textContent = `${(labelWeight > 0 ? totals.fat / labelWeight * 100 : 0).toFixed(1)}g`;
+    document.getElementById('label100SaturatedFat').textContent = `${(labelWeight > 0 ? totals.saturatedFat / labelWeight * 100 : 0).toFixed(1)}g`;
+    document.getElementById('label100Sugars').textContent = `${(labelWeight > 0 ? totals.sugars / labelWeight * 100 : 0).toFixed(1)}g`;
+    document.getElementById('label100Fiber').textContent = `${(labelWeight > 0 ? totals.fiber / labelWeight * 100 : 0).toFixed(1)}g`;
+    document.getElementById('label100Sodium').textContent = `${(labelWeight > 0 ? totals.sodium / labelWeight * 100 : 0).toFixed(0)}mg`;
     document.getElementById('label100Carbs').textContent = `${(labelWeight > 0 ? totals.carbohydrates / labelWeight * 100 : 0).toFixed(1)}g`;
     document.getElementById('label100Protein').textContent = `${(labelWeight > 0 ? totals.protein / labelWeight * 100 : 0).toFixed(1)}g`;
     document.getElementById('labelServingCalories').textContent = `${caloriesPerServing.toFixed(0)} kcal`;
     document.getElementById('labelServingFat').textContent = `${fatPerServing.toFixed(1)}g`;
+    document.getElementById('labelServingSaturatedFat').textContent = `${(totals.saturatedFat / servings).toFixed(1)}g`;
+    document.getElementById('labelServingSugars').textContent = `${(totals.sugars / servings).toFixed(1)}g`;
+    document.getElementById('labelServingFiber').textContent = `${(totals.fiber / servings).toFixed(1)}g`;
+    document.getElementById('labelServingSodium').textContent = `${(totals.sodium / servings).toFixed(0)}mg`;
     document.getElementById('labelServingCarbs').textContent = `${carbsPerServing.toFixed(1)}g`;
     document.getElementById('labelServingProtein').textContent = `${proteinPerServing.toFixed(1)}g`;
     document.getElementById('labelServingSize').textContent = servingSize.toFixed(1);
@@ -2700,6 +2735,10 @@ function calculateLabNutrition() {
     document.getElementById('servingCalories').textContent = caloriesPerServing.toFixed(0);
     document.getElementById('servingMacros').textContent = `${fatPerServing.toFixed(1)}g / ${proteinPerServing.toFixed(1)}g / ${carbsPerServing.toFixed(1)}g`;
     document.getElementById('totalFats').textContent = totals.fat.toFixed(1);
+    document.getElementById('totalSaturatedFat').textContent = totals.saturatedFat.toFixed(1);
+    document.getElementById('totalSugars').textContent = totals.sugars.toFixed(1);
+    document.getElementById('totalFiber').textContent = totals.fiber.toFixed(1);
+    document.getElementById('totalSodium').textContent = totals.sodium.toFixed(0);
     document.getElementById('totalProtein').textContent = totals.protein.toFixed(1);
     document.getElementById('totalCarbs').textContent = totals.carbohydrates.toFixed(1);
     
@@ -2707,7 +2746,7 @@ function calculateLabNutrition() {
     vitContainer.innerHTML = Array.from(totals.vitamins).map(v => `<span class="vit-tag">${v}</span>`).join(' ') || "None";
     const note = document.getElementById('senlabNutritionNote');
     if (note) note.textContent = hasUnknownNutrition
-        ? 'Approximate batch totals. One or more imported ingredients lack a nutrition profile, so calories and macros are incomplete until you identify them.'
+        ? 'Approximate batch totals. One or more ingredients lack one or more nutrition fields, so some values may be incomplete.'
         : enteredFinishedWeight > 0
             ? 'Approximate batch totals from ingredient data. Per 100g uses the entered finished baked weight, which accounts for moisture lost during baking.'
             : 'Approximate batch totals from ingredient data. Per 100g uses the entered formula weight; baking moisture loss is not included until you enter a finished weight.';
@@ -2721,7 +2760,8 @@ function calculateLabNutrition() {
     if (totalWeight > 0 && servings > 1) formulaNotes.push(`Per-serving values use ${servings} equal portions from ${totalWeight.toFixed(0)}g of formula.`);
     const formulaNotesDisplay = document.getElementById('senlabFormulaNotes');
     if (formulaNotesDisplay) formulaNotesDisplay.textContent = formulaNotes.length ? formulaNotes.join(' ') : 'No additional formula notes from the current mixture.';
-    window.senlabNutritionCopyText = `Nutrition facts (estimated)\nPer 100g: ${caloriesPer100g.toFixed(0)} kcal | Total fat ${((labelWeight > 0 ? totals.fat / labelWeight * 100 : 0)).toFixed(1)}g | Total carbohydrate ${((labelWeight > 0 ? totals.carbohydrates / labelWeight * 100 : 0)).toFixed(1)}g | Protein ${((labelWeight > 0 ? totals.protein / labelWeight * 100 : 0)).toFixed(1)}g\nPer serving (${servingSize.toFixed(1)}g; ${servings.toFixed(0)} servings): ${caloriesPerServing.toFixed(0)} kcal | Total fat ${fatPerServing.toFixed(1)}g | Total carbohydrate ${carbsPerServing.toFixed(1)}g | Protein ${proteinPerServing.toFixed(1)}g\nPossible allergens: ${allergenSet.size ? Array.from(allergenSet).join(', ') : 'None detected from ingredient names'}\nNote: These are estimates, not a certified nutrition label. Verify package labels and cross-contact statements. Saturated fat, sugars, fiber, and sodium are not tracked in this version.`;
+    const bakersNotes = document.getElementById('labBakersNotes')?.value.trim() || '';
+    window.senlabNutritionCopyText = `Nutrition facts (estimated)\nPer 100g: ${caloriesPer100g.toFixed(0)} kcal | Total fat ${((labelWeight > 0 ? totals.fat / labelWeight * 100 : 0)).toFixed(1)}g | Saturated fat ${((labelWeight > 0 ? totals.saturatedFat / labelWeight * 100 : 0)).toFixed(1)}g | Total sugars ${((labelWeight > 0 ? totals.sugars / labelWeight * 100 : 0)).toFixed(1)}g | Fiber ${((labelWeight > 0 ? totals.fiber / labelWeight * 100 : 0)).toFixed(1)}g | Sodium ${((labelWeight > 0 ? totals.sodium / labelWeight * 100 : 0)).toFixed(0)}mg | Total carbohydrate ${((labelWeight > 0 ? totals.carbohydrates / labelWeight * 100 : 0)).toFixed(1)}g | Protein ${((labelWeight > 0 ? totals.protein / labelWeight * 100 : 0)).toFixed(1)}g\nPer serving (${servingSize.toFixed(1)}g; ${servings.toFixed(0)} servings): ${caloriesPerServing.toFixed(0)} kcal | Fat ${fatPerServing.toFixed(1)}g | Saturated fat ${(totals.saturatedFat / servings).toFixed(1)}g | Sugars ${(totals.sugars / servings).toFixed(1)}g | Fiber ${(totals.fiber / servings).toFixed(1)}g | Sodium ${(totals.sodium / servings).toFixed(0)}mg | Carbohydrate ${carbsPerServing.toFixed(1)}g | Protein ${proteinPerServing.toFixed(1)}g\nPossible allergens: ${allergenSet.size ? Array.from(allergenSet).join(', ') : 'None detected from ingredient names'}\nBaker's notes: ${bakersNotes || 'None added'}\nNote: These are generic reference estimates, not a certified nutrition label. Verify package labels and cross-contact statements.`;
     document.getElementById('clearLabBtn').style.display = activeLabMixture.length > 0 ? 'inline-block' : 'none';
     saveSenlabState();
 }
