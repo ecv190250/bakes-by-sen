@@ -684,6 +684,9 @@
 
                     <label for="labServings">Servings / people:</label>
                     <input type="number" id="labServings" value="1" min="1" step="1" oninput="calculateLabNutrition()">
+                    <label for="labFinishedWeight">Finished weight (g, optional):</label>
+                    <input type="number" id="labFinishedWeight" min="1" step="0.1" placeholder="Leave blank to use formula weight" oninput="calculateLabNutrition()">
+                    <small style="display:block;color:#765b4c;margin-top:4px;">Enter the cooled baked weight for a more realistic per-100g label. Leave blank for ingredient-weight estimates.</small>
                     <small style="display:block; margin-top:4px; color:#765b4c;">Saved in this browser until you clear the formula.</small>
 
                     <button type="button" class="lab-btn" onclick="addIngredientToLab()">
@@ -703,7 +706,7 @@
 
                 <div class="nutrition-facts-box">
                     <h3><i class="fa-solid fa-tag"></i> Nutrition Facts</h3>
-                    <p id="senlabNutritionNote" style="margin:0 0 10px; color:#765b4c; font-size:0.78rem; line-height:1.45;">Estimated from the entered ingredients. Use the per 100g card for comparison and the per serving card for portion planning.</p>
+                    <p id="senlabNutritionNote" style="margin:0 0 10px; color:#765b4c; font-size:0.78rem; line-height:1.45;">Estimated from the entered ingredients. Add finished baked weight below to account for moisture loss during baking.</p>
                     <div class="nutrition-label-grid">
                         <section class="nutrition-label-card" aria-labelledby="nutrition100Heading">
                             <h4 id="nutrition100Heading">Nutrition facts</h4>
@@ -1908,7 +1911,7 @@
                 matches.forEach(match => {
                     const item = document.createElement('div');
                     item.className = 'suggestion-item';
-                    item.innerHTML = `${match.img ? `<img src="${match.img}" class="suggestion-img" loading="lazy" onerror="this.style.display='none'">` : `<div style="width:35px; height:35px; background:#f0f0f0; border-radius:6px;"></div>`}<span class="suggestion-title">${match.title}</span>`;
+                    item.innerHTML = `${match.img ? `<img src="${match.img}" alt="" class="suggestion-img" loading="lazy" onerror="this.style.display='none'">` : `<div style="width:35px; height:35px; background:#f0f0f0; border-radius:6px;"></div>`}<span class="suggestion-title">${match.title}</span>`;
                     item.onclick = () => { searchBar.value = match.title; suggestionsBox.style.display = 'none'; filterDisplayedRecipes(match.title.toLowerCase()); };
                     suggestionsBox.appendChild(item);
                 });
@@ -2397,7 +2400,8 @@ async function loadSenLabData() {
 function saveSenlabState() {
     try {
         const servings = document.getElementById('labServings')?.value || '1';
-        localStorage.setItem(SENLAB_STORAGE_KEY, JSON.stringify({ mixture: activeLabMixture, servings }));
+        const finishedWeight = document.getElementById('labFinishedWeight')?.value || '';
+        localStorage.setItem(SENLAB_STORAGE_KEY, JSON.stringify({ mixture: activeLabMixture, servings, finishedWeight }));
     } catch (error) {
         console.warn('Could not save SenLab state:', error);
     }
@@ -2413,6 +2417,8 @@ function restoreSenlabState() {
         activeLabMixture = validItems;
         const servings = document.getElementById('labServings');
         if (servings && Number(saved.servings) >= 1) servings.value = saved.servings;
+        const finishedWeight = document.getElementById('labFinishedWeight');
+        if (finishedWeight && Number(saved.finishedWeight) > 0) finishedWeight.value = saved.finishedWeight;
         calculateLabNutrition();
         if (validItems.length) {
             const status = document.getElementById('senlabImportStatus');
@@ -2670,16 +2676,18 @@ function calculateLabNutrition() {
     });
 
     const servings = Math.max(1, parseFloat(document.getElementById('labServings')?.value) || 1);
-    const caloriesPer100g = totalWeight > 0 ? (totals.calories / totalWeight) * 100 : 0;
+    const enteredFinishedWeight = parseFloat(document.getElementById('labFinishedWeight')?.value) || 0;
+    const labelWeight = enteredFinishedWeight > 0 ? enteredFinishedWeight : totalWeight;
+    const caloriesPer100g = labelWeight > 0 ? (totals.calories / labelWeight) * 100 : 0;
     const caloriesPerServing = totals.calories / servings;
     const fatPerServing = totals.fat / servings;
     const proteinPerServing = totals.protein / servings;
     const carbsPerServing = totals.carbohydrates / servings;
-    const servingSize = totalWeight > 0 ? totalWeight / servings : 0;
+    const servingSize = labelWeight > 0 ? labelWeight / servings : 0;
     document.getElementById('label100Calories').textContent = `${caloriesPer100g.toFixed(0)} kcal`;
-    document.getElementById('label100Fat').textContent = `${(totalWeight > 0 ? totals.fat / totalWeight * 100 : 0).toFixed(1)}g`;
-    document.getElementById('label100Carbs').textContent = `${(totalWeight > 0 ? totals.carbohydrates / totalWeight * 100 : 0).toFixed(1)}g`;
-    document.getElementById('label100Protein').textContent = `${(totalWeight > 0 ? totals.protein / totalWeight * 100 : 0).toFixed(1)}g`;
+    document.getElementById('label100Fat').textContent = `${(labelWeight > 0 ? totals.fat / labelWeight * 100 : 0).toFixed(1)}g`;
+    document.getElementById('label100Carbs').textContent = `${(labelWeight > 0 ? totals.carbohydrates / labelWeight * 100 : 0).toFixed(1)}g`;
+    document.getElementById('label100Protein').textContent = `${(labelWeight > 0 ? totals.protein / labelWeight * 100 : 0).toFixed(1)}g`;
     document.getElementById('labelServingCalories').textContent = `${caloriesPerServing.toFixed(0)} kcal`;
     document.getElementById('labelServingFat').textContent = `${fatPerServing.toFixed(1)}g`;
     document.getElementById('labelServingCarbs').textContent = `${carbsPerServing.toFixed(1)}g`;
@@ -2700,18 +2708,20 @@ function calculateLabNutrition() {
     const note = document.getElementById('senlabNutritionNote');
     if (note) note.textContent = hasUnknownNutrition
         ? 'Approximate batch totals. One or more imported ingredients lack a nutrition profile, so calories and macros are incomplete until you identify them.'
-        : 'Approximate batch totals using nutrition values per 100g of each ingredient. Calories per 100g are based on the entered formula weight.';
+        : enteredFinishedWeight > 0
+            ? 'Approximate batch totals from ingredient data. Per 100g uses the entered finished baked weight, which accounts for moisture lost during baking.'
+            : 'Approximate batch totals from ingredient data. Per 100g uses the entered formula weight; baking moisture loss is not included until you enter a finished weight.';
     const allergenDisplay = document.getElementById('senlabAllergens');
     if (allergenDisplay) allergenDisplay.textContent = allergenSet.size
-        ? `${Array.from(allergenSet).join(', ')}. Verify every package label and cross-contact statement before serving.`
-        : 'No common allergens detected from the ingredient names. Verify package labels and cross-contact statements.';
+        ? `Possible allergens detected from ingredient names: ${Array.from(allergenSet).join(', ')}. This is not a certified allergen declaration; verify every package label and cross-contact statement before serving.`
+        : 'No common allergens were detected from the ingredient names. This is not a certified allergen-free result; verify package labels and cross-contact statements.';
     if (sugarWeight > 0 && totalWeight > 0 && sugarWeight / totalWeight >= 0.15) formulaNotes.push('Sugar is at least 15% of the formula weight. Consider portion size and sweetness when serving.');
     if (cocoaWeight > 0) formulaNotes.push('Cocoa or chocolate is present. Check the package for milk, soy, caffeine, and cross-contact statements.');
     if (hasBakingSoda && !hasAcidicIngredient) formulaNotes.push('Baking soda is present without a detected acidic ingredient. Check the recipe before baking.');
     if (totalWeight > 0 && servings > 1) formulaNotes.push(`Per-serving values use ${servings} equal portions from ${totalWeight.toFixed(0)}g of formula.`);
     const formulaNotesDisplay = document.getElementById('senlabFormulaNotes');
     if (formulaNotesDisplay) formulaNotesDisplay.textContent = formulaNotes.length ? formulaNotes.join(' ') : 'No additional formula notes from the current mixture.';
-    window.senlabNutritionCopyText = `Nutrition facts (estimated)\nPer 100g: ${caloriesPer100g.toFixed(0)} kcal | Total fat ${((totalWeight > 0 ? totals.fat / totalWeight * 100 : 0)).toFixed(1)}g | Total carbohydrate ${((totalWeight > 0 ? totals.carbohydrates / totalWeight * 100 : 0)).toFixed(1)}g | Protein ${((totalWeight > 0 ? totals.protein / totalWeight * 100 : 0)).toFixed(1)}g\nPer serving (${servingSize.toFixed(1)}g; ${servings.toFixed(0)} servings): ${caloriesPerServing.toFixed(0)} kcal | Total fat ${fatPerServing.toFixed(1)}g | Total carbohydrate ${carbsPerServing.toFixed(1)}g | Protein ${proteinPerServing.toFixed(1)}g\nPossible allergens: ${allergenSet.size ? Array.from(allergenSet).join(', ') : 'None detected from ingredient names'}\nNote: Verify package labels and cross-contact statements. Saturated fat, sugars, fiber, and sodium are not tracked in this version.`;
+    window.senlabNutritionCopyText = `Nutrition facts (estimated)\nPer 100g: ${caloriesPer100g.toFixed(0)} kcal | Total fat ${((labelWeight > 0 ? totals.fat / labelWeight * 100 : 0)).toFixed(1)}g | Total carbohydrate ${((labelWeight > 0 ? totals.carbohydrates / labelWeight * 100 : 0)).toFixed(1)}g | Protein ${((labelWeight > 0 ? totals.protein / labelWeight * 100 : 0)).toFixed(1)}g\nPer serving (${servingSize.toFixed(1)}g; ${servings.toFixed(0)} servings): ${caloriesPerServing.toFixed(0)} kcal | Total fat ${fatPerServing.toFixed(1)}g | Total carbohydrate ${carbsPerServing.toFixed(1)}g | Protein ${proteinPerServing.toFixed(1)}g\nPossible allergens: ${allergenSet.size ? Array.from(allergenSet).join(', ') : 'None detected from ingredient names'}\nNote: These are estimates, not a certified nutrition label. Verify package labels and cross-contact statements. Saturated fat, sugars, fiber, and sodium are not tracked in this version.`;
     document.getElementById('clearLabBtn').style.display = activeLabMixture.length > 0 ? 'inline-block' : 'none';
     saveSenlabState();
 }
