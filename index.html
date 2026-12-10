@@ -1761,7 +1761,7 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         });
 
-        const recipeCacheKey = 'sen_bakes_cache_v5';
+        const recipeCacheKey = 'sen_bakes_cache_v6';
         const recipeCacheTtlMs = 5 * 60 * 1000;
 
         async function fetchMyFoodPosts() {
@@ -1907,10 +1907,12 @@
             if (/welcome|first bite/.test(titleText)) return 'Journal';
             if (/cookie|brownie/.test(titleText)) return 'Cookies';
             if (/cake|sponge/.test(titleText)) return 'Cakes';
+            if (/bread|rolls?|buns?|brioche/.test(titleText)) return 'Bread';
             if (/breakfast|donut|coffee|morning/.test(titleText)) return 'Breakfast';
             if (/tart|pastry|croissant|custard/.test(titleText)) return 'Pastry';
             if (/cookie|brownie/.test(bodyText)) return 'Cookies';
             if (/cake|sponge/.test(bodyText)) return 'Cakes';
+            if (/cinnamon rolls|bread recipe|bread loaf|brioche|bread dough|yeast rolls/.test(bodyText)) return 'Bread';
             if (/breakfast|donut|coffee|morning/.test(bodyText)) return 'Breakfast';
             if (/tart|pastry|croissant|custard/.test(bodyText)) return 'Pastry';
             return 'Journal';
@@ -1922,7 +1924,7 @@
                 result[category] = (result[category] || 0) + 1;
                 return result;
             }, {});
-            const order = ['Breakfast', 'Cakes', 'Cookies', 'Pastry', 'Journal'];
+            const order = ['Breakfast', 'Bread', 'Cakes', 'Cookies', 'Pastry', 'Journal'];
             const availableCategories = order.filter(category => counts[category]);
             const buttons = [{ label: 'All recipes', value: 'all', count: posts.length }, ...availableCategories.map(category => ({ label: category, value: category.toLowerCase(), count: counts[category] }))];
             categoryFilters.innerHTML = `<span class="category-filter-label">Browse by</span>${buttons.map(button => `<button type="button" class="category-filter${button.value === activeCategory ? ' active' : ''}" data-category="${button.value}" aria-pressed="${button.value === activeCategory}">${button.label}<span class="category-filter-count">${button.count}</span></button>`).join('')}`;
@@ -2043,17 +2045,91 @@
             catch (error) { return {}; }
         }
 
+        function extractBakingContent(markdown) {
+            const parsed = new DOMParser().parseFromString(marked.parse(markdown), 'text/html');
+            const topLevelNodes = [...parsed.body.children];
+            const ingredients = [];
+            let inIngredientSection = false;
+            let ingredientHeadingLevel = 0;
+            topLevelNodes.forEach(node => {
+                const text = node.textContent.trim();
+                if (/^H[1-6]$/.test(node.tagName)) {
+                    const level = Number(node.tagName.slice(1));
+                    if (/ingredients?|components|blooming liquid|before baking/i.test(text)) {
+                        inIngredientSection = true;
+                        ingredientHeadingLevel = level;
+                    } else if (inIngredientSection && level <= ingredientHeadingLevel) {
+                        inIngredientSection = false;
+                    }
+                } else if (node.tagName === 'P' && /^(?:ingredients?|components)\s*:?$/i.test(text)) {
+                    inIngredientSection = true;
+                    ingredientHeadingLevel = 6;
+                }
+                if (node.tagName === 'UL' && inIngredientSection) {
+                    [...node.children].filter(item => item.tagName === 'LI').forEach(item => {
+                        const value = item.textContent.trim();
+                        if (value) ingredients.push(value);
+                    });
+                }
+            });
+            if (!ingredients.length) {
+                [...parsed.querySelectorAll('ul')].forEach(list => {
+                    const items = [...list.querySelectorAll(':scope > li')].map(item => item.textContent.trim()).filter(Boolean);
+                    const measured = items.filter(item => /^(?:\d|[¼½¾⅓⅔⅛⅜⅝⅞]|pinch\b|to taste)/i.test(item));
+                    if (measured.length >= Math.min(2, items.length)) ingredients.push(...items);
+                });
+            }
+
+            const steps = [];
+            const orderedLists = [...parsed.querySelectorAll('ol')];
+            orderedLists.forEach(list => {
+                let heading = list.previousElementSibling;
+                while (heading && !/^H[1-6]$/.test(heading.tagName)) heading = heading.previousElementSibling;
+                const label = heading && /^(?:step\s*)?\d+\s*[:.)-]/i.test(heading.textContent.trim()) ? heading.textContent.trim() : '';
+                [...list.children].filter(item => item.tagName === 'LI').forEach(item => {
+                    const value = item.textContent.trim();
+                    if (value) steps.push(label ? `${label}: ${value}` : value);
+                });
+            });
+
+            if (!steps.length) {
+                const headings = [...parsed.querySelectorAll('h1,h2,h3,h4,h5,h6')].filter(heading => /^(?:step\s*)?\d+\s*[:.)-]/i.test(heading.textContent.trim()));
+                headings.forEach(heading => {
+                    const parts = [heading.textContent.trim()];
+                    let sibling = heading.nextElementSibling;
+                    while (sibling && !/^H[1-6]$/.test(sibling.tagName)) {
+                        const value = sibling.textContent.trim();
+                        if (value) parts.push(value);
+                        sibling = sibling.nextElementSibling;
+                    }
+                    steps.push(parts.join(' '));
+                });
+            }
+
+            if (!steps.length) {
+                [...parsed.querySelectorAll('p')].forEach(paragraph => {
+                    const text = paragraph.textContent.replace(/\s+/g, ' ').trim();
+                    const markers = [...text.matchAll(/(?:^|\s)(\d{1,2})[.)]\s+/g)];
+                    if (markers.length < 2 || Number(markers[0][1]) !== 1 || markers[0].index > 2) return;
+                    const sequential = markers.every((marker, index) => Number(marker[1]) === index + 1);
+                    if (!sequential) return;
+                    markers.forEach((marker, index) => {
+                        const start = marker.index + marker[0].length;
+                        const end = index + 1 < markers.length ? markers[index + 1].index : text.length;
+                        const value = text.slice(start, end).trim();
+                        if (value) steps.push(value);
+                    });
+                });
+            }
+            return { ingredients: [...new Set(ingredients)], steps };
+        }
+
         function startBakingMode(recipeId) {
             const recipe = globalRecipes.find(item => item.id === recipeId);
             if (!recipe) return;
-            const parsed = new DOMParser().parseFromString(marked.parse(recipe.body), 'text/html');
-            const ingredientList = parsed.querySelector('ul');
-            const stepList = parsed.querySelector('ol');
-            const ingredients = ingredientList ? [...ingredientList.querySelectorAll(':scope > li')].map(item => item.textContent.trim()).filter(Boolean) : [];
-            let steps = stepList ? [...stepList.querySelectorAll(':scope > li')].map(item => item.textContent.trim()).filter(Boolean) : [];
-            if (!steps.length) steps = [...parsed.querySelectorAll('p')].map(item => item.textContent.trim()).filter(Boolean);
+            const { ingredients, steps } = extractBakingContent(recipe.body);
             const saved = readBakingProgress(recipeId);
-            const usableSteps = steps.length ? steps : ['Read through the recipe, gather your ingredients, and bake at your own pace.'];
+            const usableSteps = steps.length ? steps : ['This post does not have recognizable numbered instructions yet. Open the recipe text and follow its written method.'];
             bakingModeState = {
                 recipeId, title: recipe.title, ingredients,
                 steps: usableSteps,

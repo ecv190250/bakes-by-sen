@@ -25,5 +25,5 @@ collections:
         name: "category"
         widget: "select"
         required: false
-        options: ["Cakes", "Cookies", "Pastry", "Breakfast", "Other"]
+        options: ["Bread", "Cakes", "Cookies", "Pastry", "Breakfast", "Other"]
       - {label: "Body", name: "body", widget: "markdown"}
