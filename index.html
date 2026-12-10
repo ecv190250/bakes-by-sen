@@ -645,6 +645,7 @@
                 <div class="input-group"><label>Butter/Oil (g)</label><input type="number" id="sc-butter" placeholder="e.g. 50" oninput="runSencal()"></div>
                 <div class="input-group"><label>Sugar (g)</label><input type="number" id="sc-sugar" placeholder="e.g. 30" oninput="runSencal()"></div>
                 <div class="input-group"><label>Eggs (g)</label><input type="number" id="sc-eggs" placeholder="e.g. 100" oninput="runSencal()"></div>
+                <div class="input-group"><label>Vanilla essence / extract (g)</label><input type="number" id="sc-vanilla" placeholder="e.g. 5" oninput="runSencal()"></div>
             </div>
 
             <div class="sencal-section-title">Temperature Control (DDT)</div>
@@ -1090,7 +1091,7 @@
         }
 
         const DIAGNOSER_STORAGE_KEY = 'bakesBySenDiagnoserState';
-        const DIAGNOSER_FIELD_IDS = ['sc-target', 'sc-scale-target', 'sc-flour', 'sc-water', 'sc-milk-liquid', 'sc-milk-powder', 'sc-salt', 'sc-yeast', 'sc-starter', 'sc-baking-powder', 'sc-baking-soda', 'sc-acid', 'sc-cocoa', 'sc-butter', 'sc-sugar', 'sc-eggs', 'ddt-target', 'ddt-room', 'ddt-flour', 'ddt-friction'];
+        const DIAGNOSER_FIELD_IDS = ['sc-target', 'sc-scale-target', 'sc-flour', 'sc-water', 'sc-milk-liquid', 'sc-milk-powder', 'sc-salt', 'sc-yeast', 'sc-starter', 'sc-baking-powder', 'sc-baking-soda', 'sc-acid', 'sc-cocoa', 'sc-butter', 'sc-sugar', 'sc-eggs', 'sc-vanilla', 'ddt-target', 'ddt-room', 'ddt-flour', 'ddt-friction'];
 
         function saveDiagnoserState() {
             try {
@@ -1149,7 +1150,7 @@
             const selectedIndex = componentIndex === 'all' ? 'all' : Number(componentIndex);
             const ingredientLines = selectedIndex === 'all' ? allIngredientLines : (componentSections[selectedIndex]?.lines || allIngredientLines);
             if (!ingredientLines.length) ingredientLines.push(parsed.body.textContent.toLowerCase());
-            const amounts = { flour: 0, water: 0, milkLiquid: 0, milkPowder: 0, salt: 0, yeast: 0, starter: 0, bakingPowder: 0, bakingSoda: 0, acid: 0, cocoa: 0, butter: 0, sugar: 0, eggs: 0 };
+            const amounts = { flour: 0, water: 0, milkLiquid: 0, milkPowder: 0, salt: 0, yeast: 0, starter: 0, bakingPowder: 0, bakingSoda: 0, acid: 0, cocoa: 0, butter: 0, sugar: 0, eggs: 0, vanilla: 0 };
             const containsPhrase = (line, phrase) => {
                 const words = line.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(Boolean);
                 const target = phrase.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(Boolean);
@@ -1169,7 +1170,8 @@
                 cocoa: { cup: 85, tbsp: 5.3, tsp: 1.8 },
                 bakingPowder: { tbsp: 12, tsp: 4 },
                 bakingSoda: { tbsp: 14, tsp: 4.6 },
-                yeast: { tbsp: 9, tsp: 3 }
+                yeast: { tbsp: 9, tsp: 3 },
+                vanilla: { cup: 208, tbsp: 13, tsp: 4.3 }
             };
             const fractionValues = { '¼': 0.25, '½': 0.5, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': 0.125, '⅜': 0.375, '⅝': 0.625, '⅞': 0.875 };
             const parseLineAmount = (line, conversionKey) => {
@@ -1221,6 +1223,7 @@
             amounts.eggs = findAmount(['eggs', 'egg']);
             amounts.acid = findAmount(['buttermilk', 'yogurt', 'sour cream', 'lemon juice', 'vinegar'], [], 'acid');
             amounts.cocoa = findAmount(['natural cocoa powder', 'dutch cocoa powder', 'cocoa powder', 'cocoa'], [], 'cocoa');
+            amounts.vanilla = findAmount(['vanilla extract', 'vanilla essence', 'vanilla'], [], 'vanilla');
             lastDiagnoserEggCount = findCount(['eggs', 'egg']);
 
             lastDiagnoserFormula = amounts;
@@ -1348,6 +1351,7 @@
             const butter = parseFloat(document.getElementById('sc-butter').value) || 0;
             const sugar = parseFloat(document.getElementById('sc-sugar').value) || 0;
             const eggs = parseFloat(document.getElementById('sc-eggs').value) || 0;
+            const vanilla = parseFloat(document.getElementById('sc-vanilla').value) || 0;
             
             // Scaling target check
             const scaleTarget = parseFloat(document.getElementById('sc-scale-target').value) || 0;
@@ -1368,7 +1372,7 @@
             
             const bpPct = (bakingPowder / trueFlour) * 100;
             const bsPct = (bakingSoda / trueFlour) * 100;
-            const totalDough = flour + water + milkLiq + milkPow + salt + yeast + starter + bakingPowder + bakingSoda + acid + cocoa + butter + sugar + eggs;
+            const totalDough = flour + water + milkLiq + milkPow + salt + yeast + starter + bakingPowder + bakingSoda + acid + cocoa + butter + sugar + eggs + vanilla;
             const totalLeavening = bpPct + bsPct + yeastPct;
 
             // Universal Baseline Detection
@@ -1473,7 +1477,9 @@
                 }
             };
 
-            addRow("Total Liquids (Water/Milk/Eggs)", trueWater);
+            addRow("Water", water);
+            addRow("Liquid Milk", milkLiq);
+            addRow("Eggs", eggs);
             addRow("Salt", salt);
             addRow("Yeast", yeast);
             addRow("Starter (Total Weight)", starter);
@@ -1484,6 +1490,7 @@
             addRow("Baking Soda", bakingSoda);
             addRow("Acidic Liquids", acid);
             addRow("Cocoa Powder", cocoa);
+            addRow("Vanilla Essence / Extract", vanilla);
 
             html += `</table></div>`;
 
@@ -2452,21 +2459,36 @@ function ensureImportedLabItem(key, name, weight) {
     else activeLabMixture.push({ key, name: senLabDatabase[key].name, weight });
 }
 
+function getCurrentDiagnoserFormula() {
+    const fieldMap = { flour: 'sc-flour', water: 'sc-water', milkLiquid: 'sc-milk-liquid', milkPowder: 'sc-milk-powder', salt: 'sc-salt', yeast: 'sc-yeast', starter: 'sc-starter', bakingPowder: 'sc-baking-powder', bakingSoda: 'sc-baking-soda', acid: 'sc-acid', cocoa: 'sc-cocoa', butter: 'sc-butter', sugar: 'sc-sugar', eggs: 'sc-eggs', vanilla: 'sc-vanilla' };
+    return Object.fromEntries(Object.entries(fieldMap).map(([key, id]) => [key, parseFloat(document.getElementById(id)?.value) || 0]));
+}
+
 async function openSenlabWithDiagnoser() {
-    if (!lastDiagnoserFormula) {
+    await loadSenLabData();
+    const manualFormula = getCurrentDiagnoserFormula();
+    const hasManualWeights = Object.values(manualFormula).some(value => Number(value) > 0);
+    const formula = hasManualWeights ? manualFormula : lastDiagnoserFormula;
+    const formulaTitle = hasManualWeights ? (document.getElementById('sc-target')?.value.trim() || 'manual Diagnoser formula') : lastDiagnoserTitle;
+    if (!formula) {
         const status = document.getElementById('senlabImportStatus');
-        if (status) status.textContent = 'Analyze a recipe first, then send its detected formula here.';
-        await toggleSenlab();
+        if (status) status.textContent = 'Enter ingredient weights in Diagnoser first, then import the formula here.';
+        const labApp = document.getElementById('senlab-app');
+        const trigger = document.querySelector('[aria-controls="senlab-app"]');
+        labApp.style.display = 'block';
+        trigger.setAttribute('aria-expanded', 'true');
+        labApp.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
     }
-    await loadSenLabData();
-    const formula = lastDiagnoserFormula;
     const detectedWeights = Object.values(formula).some(value => Number(value) > 0);
     if (!detectedWeights) {
         const status = document.getElementById('senlabImportStatus');
-        if (status) status.textContent = 'No ingredient weights detected yet. Enter flour and the available ingredient weights in Diagnoser, run the analysis, then import again.';
+        if (status) status.textContent = 'No ingredient weights detected yet. Enter ingredient weights in Diagnoser, then import again.';
         const labApp = document.getElementById('senlab-app');
-        if (labApp.style.display === 'none' || labApp.style.display === '') await toggleSenlab();
+        const trigger = document.querySelector('[aria-controls="senlab-app"]');
+        labApp.style.display = 'block';
+        trigger.setAttribute('aria-expanded', 'true');
+        labApp.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
     }
     activeLabMixture = [];
@@ -2485,12 +2507,13 @@ async function openSenlabWithDiagnoser() {
     ensureImportedLabItem('eggs', 'Whole Eggs', formula.eggs);
     ensureImportedLabItem('natural_cocoa_powder', 'Natural Cocoa Powder', formula.cocoa);
     ensureImportedLabItem('imported_acid_or_cocoa', 'Unclassified acidic ingredient', formula.acid);
+    ensureImportedLabItem('vanilla_extract', 'Vanilla Essence / Extract', formula.vanilla);
     calculateLabNutrition();
     const lab = document.getElementById('senlab-app');
     const trigger = document.querySelector('[aria-controls="senlab-app"]');
     lab.style.display = 'block';
     trigger.setAttribute('aria-expanded', 'true');
-    document.getElementById('senlabImportStatus').textContent = `Imported detected formula from ${lastDiagnoserTitle}. Review weights and apply a substitution below.`;
+    document.getElementById('senlabImportStatus').textContent = `Imported formula from ${formulaTitle}. Review weights and apply a substitution below.`;
     lab.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
