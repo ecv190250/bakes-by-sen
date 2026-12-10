@@ -558,5 +558,103 @@
       "ratio": "Use roughly 50-60% by volume of Kosher salt (or 1:1 by weight)",
       "effect": "Table salt crystals are much finer. Measuring by volume will result in drastically over-salted dough. Always substitute salt by weight."
     }
+  },
+  "natural_cocoa_powder": {
+    "name": "Natural Cocoa Powder",
+    "calories": 228,
+    "fat": 14.0,
+    "protein": 20.0,
+    "carbohydrates": 58.0,
+    "vitamins": ["Iron", "Magnesium", "Copper"],
+    "functional_role": "Acidic cocoa solids that deepen chocolate flavor, absorb liquid, and can react with baking soda to support lift.",
+    "substitution": {
+      "altName": "Dutch-Processed Cocoa Powder",
+      "ratio": "1:1 by weight",
+      "effect": "Dutch cocoa is less acidic and may weaken a formula that relies on cocoa acidity to activate baking soda. Replace part of the baking soda with baking powder when needed."
+    }
+  },
+  "dark_chocolate": {
+    "name": "Dark Chocolate (60-70% Cacao)",
+    "calories": 598,
+    "fat": 43.0,
+    "protein": 7.8,
+    "carbohydrates": 46.0,
+    "vitamins": ["Iron", "Magnesium", "Copper"],
+    "functional_role": "Adds cocoa solids, cocoa butter, sugar, and emulsifiers. It contributes both fat and solids, so it cannot be treated as cocoa powder alone.",
+    "substitution": {
+      "altName": "Cocoa Powder + Butter + Sugar",
+      "ratio": "Requires formula adjustment",
+      "effect": "Cocoa powder lacks the cocoa butter and sugar in chocolate. Add fat and sugar, then rebalance the liquid before substituting."
+    }
+  },
+  "vanilla_extract": {
+    "name": "Vanilla Extract",
+    "calories": 288,
+    "fat": 0.1,
+    "protein": 0.1,
+    "carbohydrates": 12.7,
+    "vitamins": ["None"],
+    "functional_role": "Concentrated flavoring used to round out sweetness and soften egg or dairy aromas in cakes and custards.",
+    "substitution": {
+      "altName": "Vanilla Paste",
+      "ratio": "1:1 by volume",
+      "effect": "Vanilla paste gives a similar flavor with visible seeds and a slightly thicker texture."
+    }
+  },
+  "sour_cream": {
+    "name": "Sour Cream",
+    "calories": 193,
+    "fat": 19.0,
+    "protein": 2.4,
+    "carbohydrates": 3.4,
+    "vitamins": ["Vitamin A", "Calcium"],
+    "functional_role": "Acidic dairy that adds fat, water, and tenderness. Its acidity can activate baking soda and reduce perceived sweetness.",
+    "substitution": {
+      "altName": "Full-Fat Greek Yogurt",
+      "ratio": "1:1 by weight",
+      "effect": "Greek yogurt is usually leaner and thicker, so the crumb may be slightly less rich and the batter may need a small liquid adjustment."
+    }
+  },
+  "cream_cheese": {
+    "name": "Cream Cheese",
+    "calories": 342,
+    "fat": 34.0,
+    "protein": 6.0,
+    "carbohydrates": 4.0,
+    "vitamins": ["Vitamin A", "Calcium"],
+    "functional_role": "High-fat cultured dairy that adds richness, emulsification, acidity, and structure to frostings, cheesecakes, and some cake batters.",
+    "substitution": {
+      "altName": "Mascarpone",
+      "ratio": "1:1 by weight",
+      "effect": "Mascarpone is richer and less acidic. Add a small amount of lemon juice when the recipe needs cream-cheese tang or baking-soda activation."
+    }
+  },
+  "plain_yogurt": {
+    "name": "Plain Yogurt",
+    "calories": 61,
+    "fat": 3.3,
+    "protein": 3.5,
+    "carbohydrates": 4.7,
+    "vitamins": ["Calcium", "Vitamin B12"],
+    "functional_role": "Acidic, water-rich dairy that tenderizes crumb and contributes moisture without the full fat load of cream or sour cream.",
+    "substitution": {
+      "altName": "Buttermilk",
+      "ratio": "1:1 by weight",
+      "effect": "Buttermilk is thinner, so hold back a small amount of other liquid and add it only if the batter is too thick."
+    }
+  },
+  "neutral_oil": {
+    "name": "Neutral Oil (Canola or Grapeseed)",
+    "calories": 884,
+    "fat": 100.0,
+    "protein": 0.0,
+    "carbohydrates": 0.0,
+    "vitamins": ["Vitamin E"],
+    "functional_role": "Liquid fat that coats flour, produces a moist tender crumb, and stays fluid when chilled. It adds little flavor.",
+    "substitution": {
+      "altName": "Melted Unsalted Butter",
+      "ratio": "Use 125g melted butter per 100g oil",
+      "effect": "Butter adds dairy solids and roughly 15-18% water, so the cake may be slightly firmer and more aromatic."
+    }
   }
 }
