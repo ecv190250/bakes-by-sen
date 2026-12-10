@@ -463,6 +463,18 @@
         .senlab-label-section { margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(140,106,81,0.28); font-size: 0.82rem; line-height: 1.5; }
         .senlab-label-section strong { color: var(--dark); }
         .senlab-label-section p { margin: 4px 0 0; color: #765b4c; }
+        .nutrition-label-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+        .nutrition-label-card { padding: 10px; border: 2px solid var(--dark); background: #fff; color: var(--dark); }
+        .nutrition-label-card h4 { margin: 0; font-size: 1rem; letter-spacing: 0.02em; }
+        .nutrition-label-card p { margin: 3px 0 6px; color: #765b4c; font-size: 0.72rem; }
+        .nutrition-label-row { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-top: 1px solid #342019; font-size: 0.78rem; }
+        .nutrition-label-row strong { font-weight: 700; }
+        .nutrition-label-row.major { border-top-width: 4px; font-size: 0.9rem; }
+        .nutrition-label-row.sub { padding-left: 10px; font-size: 0.72rem; }
+        .nutrition-label-muted { color: #765b4c; font-size: 0.68rem; }
+        .nutrition-copy-btn { width: 100%; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--primary); border-radius: 7px; background: #fffaf3; color: #9a4d18; cursor: pointer; font: 600 0.78rem 'Poppins', sans-serif; }
+        .nutrition-copy-btn:hover { background: var(--primary); color: white; }
+        @media (max-width: 600px) { .nutrition-label-grid { grid-template-columns: 1fr; } }
         #clearLabBtn { margin-top: 10px; font-size: 0.8rem; padding: 4px 10px; border-radius: 4px; border: 1px solid #ccc; cursor: pointer; background: white; }
         #clearLabBtn:hover { background: #fff0f0; border-color: #f5c6cb; color: #721c24; }
         
@@ -689,6 +701,33 @@
                     <h3><i class="fa-solid fa-chart-pie"></i> Combined Nutrition Profile</h3>
                     <p id="senlabNutritionNote" style="margin:0 0 10px; color:#765b4c; font-size:0.78rem; line-height:1.45;">Approximate values per 100g of each ingredient. Totals depend on the weights entered.</p>
                     <div class="nutri-stat"><span>Formula Weight:</span> <strong id="totalFormulaWeight">0</strong> g</div>
+                    <div class="nutrition-label-grid">
+                        <section class="nutrition-label-card" aria-labelledby="nutrition100Heading">
+                            <h4 id="nutrition100Heading">Nutrition facts</h4>
+                            <p>Per 100g of prepared formula</p>
+                            <div class="nutrition-label-row major"><span>Calories</span><strong id="label100Calories">0 kcal</strong></div>
+                            <div class="nutrition-label-row"><span>Total fat</span><strong id="label100Fat">0g</strong></div>
+                            <div class="nutrition-label-row sub"><span>Saturated fat</span><span class="nutrition-label-muted">Not tracked</span></div>
+                            <div class="nutrition-label-row"><span>Total carbohydrate</span><strong id="label100Carbs">0g</strong></div>
+                            <div class="nutrition-label-row sub"><span>Total sugars</span><span class="nutrition-label-muted">Not tracked</span></div>
+                            <div class="nutrition-label-row sub"><span>Dietary fiber</span><span class="nutrition-label-muted">Not tracked</span></div>
+                            <div class="nutrition-label-row"><span>Protein</span><strong id="label100Protein">0g</strong></div>
+                            <div class="nutrition-label-row"><span>Sodium</span><span class="nutrition-label-muted">Not tracked</span></div>
+                        </section>
+                        <section class="nutrition-label-card" aria-labelledby="nutritionServingHeading">
+                            <h4 id="nutritionServingHeading">Nutrition facts</h4>
+                            <p>Per serving / person (<span id="labelServingSize">0</span>g; <span id="labelServingCount">1</span> servings)</p>
+                            <div class="nutrition-label-row major"><span>Calories</span><strong id="labelServingCalories">0 kcal</strong></div>
+                            <div class="nutrition-label-row"><span>Total fat</span><strong id="labelServingFat">0g</strong></div>
+                            <div class="nutrition-label-row sub"><span>Saturated fat</span><span class="nutrition-label-muted">Not tracked</span></div>
+                            <div class="nutrition-label-row"><span>Total carbohydrate</span><strong id="labelServingCarbs">0g</strong></div>
+                            <div class="nutrition-label-row sub"><span>Total sugars</span><span class="nutrition-label-muted">Not tracked</span></div>
+                            <div class="nutrition-label-row sub"><span>Dietary fiber</span><span class="nutrition-label-muted">Not tracked</span></div>
+                            <div class="nutrition-label-row"><span>Protein</span><strong id="labelServingProtein">0g</strong></div>
+                            <div class="nutrition-label-row"><span>Sodium</span><span class="nutrition-label-muted">Not tracked</span></div>
+                        </section>
+                    </div>
+                    <button type="button" class="nutrition-copy-btn" onclick="copySenlabNutritionFacts()"><i class="fa-solid fa-copy" aria-hidden="true"></i> Copy nutrition facts</button>
                     <div class="nutri-stat"><span>Total Calories:</span> <strong id="totalCalories">0</strong> kcal</div>
                     <div class="nutri-stat"><span>Calories per 100g:</span> <strong id="caloriesPer100g">0</strong> kcal</div>
                     <div class="nutri-stat"><span>Total Fats:</span> <strong id="totalFats">0</strong>g</div>
@@ -2462,7 +2501,7 @@ function calculateLabNutrition() {
         totals.carbohydrates += itemCarbs;
 
         const li = document.createElement('li');
-        li.innerHTML = `🔬 <strong>${item.weight}g</strong> - ${item.name} <span class="item-nutri-summary">(${itemCal} kcal, ${itemProtein}g P, ${itemCarbs}g C, ${itemFat}g F)</span>`;
+        li.innerHTML = `🔬 <strong>${item.weight}g</strong> - ${item.name} <span class="item-nutri-summary">(${itemCal} kcal, ${itemProtein}g protein, ${itemCarbs}g carbohydrates, ${itemFat}g fat)</span>`;
         listContainer.appendChild(li);
     });
 
@@ -2472,6 +2511,17 @@ function calculateLabNutrition() {
     const fatPerServing = totals.fat / servings;
     const proteinPerServing = totals.protein / servings;
     const carbsPerServing = totals.carbohydrates / servings;
+    const servingSize = totalWeight > 0 ? totalWeight / servings : 0;
+    document.getElementById('label100Calories').textContent = `${caloriesPer100g.toFixed(0)} kcal`;
+    document.getElementById('label100Fat').textContent = `${(totalWeight > 0 ? totals.fat / totalWeight * 100 : 0).toFixed(1)}g`;
+    document.getElementById('label100Carbs').textContent = `${(totalWeight > 0 ? totals.carbohydrates / totalWeight * 100 : 0).toFixed(1)}g`;
+    document.getElementById('label100Protein').textContent = `${(totalWeight > 0 ? totals.protein / totalWeight * 100 : 0).toFixed(1)}g`;
+    document.getElementById('labelServingCalories').textContent = `${caloriesPerServing.toFixed(0)} kcal`;
+    document.getElementById('labelServingFat').textContent = `${fatPerServing.toFixed(1)}g`;
+    document.getElementById('labelServingCarbs').textContent = `${carbsPerServing.toFixed(1)}g`;
+    document.getElementById('labelServingProtein').textContent = `${proteinPerServing.toFixed(1)}g`;
+    document.getElementById('labelServingSize').textContent = servingSize.toFixed(1);
+    document.getElementById('labelServingCount').textContent = servings.toFixed(0);
     document.getElementById('totalFormulaWeight').textContent = totalWeight.toFixed(1);
     document.getElementById('totalCalories').textContent = totals.calories;
     document.getElementById('caloriesPer100g').textContent = caloriesPer100g.toFixed(0);
@@ -2497,7 +2547,30 @@ function calculateLabNutrition() {
     if (totalWeight > 0 && servings > 1) formulaNotes.push(`Per-serving values use ${servings} equal portions from ${totalWeight.toFixed(0)}g of formula.`);
     const formulaNotesDisplay = document.getElementById('senlabFormulaNotes');
     if (formulaNotesDisplay) formulaNotesDisplay.textContent = formulaNotes.length ? formulaNotes.join(' ') : 'No additional formula notes from the current mixture.';
+    window.senlabNutritionCopyText = `Nutrition facts (estimated)\nPer 100g: ${caloriesPer100g.toFixed(0)} kcal | Total fat ${((totalWeight > 0 ? totals.fat / totalWeight * 100 : 0)).toFixed(1)}g | Total carbohydrate ${((totalWeight > 0 ? totals.carbohydrates / totalWeight * 100 : 0)).toFixed(1)}g | Protein ${((totalWeight > 0 ? totals.protein / totalWeight * 100 : 0)).toFixed(1)}g\nPer serving (${servingSize.toFixed(1)}g; ${servings.toFixed(0)} servings): ${caloriesPerServing.toFixed(0)} kcal | Total fat ${fatPerServing.toFixed(1)}g | Total carbohydrate ${carbsPerServing.toFixed(1)}g | Protein ${proteinPerServing.toFixed(1)}g\nPossible allergens: ${allergenSet.size ? Array.from(allergenSet).join(', ') : 'None detected from ingredient names'}\nNote: Verify package labels and cross-contact statements. Saturated fat, sugars, fiber, and sodium are not tracked in this version.`;
     document.getElementById('clearLabBtn').style.display = activeLabMixture.length > 0 ? 'inline-block' : 'none';
+}
+
+async function copySenlabNutritionFacts() {
+    const text = window.senlabNutritionCopyText || 'Add ingredients to create a nutrition label.';
+    try {
+        await navigator.clipboard.writeText(text);
+    } catch (error) {
+        const fallback = document.createElement('textarea');
+        fallback.value = text;
+        fallback.style.position = 'fixed';
+        fallback.style.opacity = '0';
+        document.body.appendChild(fallback);
+        fallback.select();
+        document.execCommand('copy');
+        fallback.remove();
+    }
+    const button = document.querySelector('.nutrition-copy-btn');
+    if (button) {
+        const original = button.innerHTML;
+        button.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i> Copied';
+        setTimeout(() => { button.innerHTML = original; }, 1600);
+    }
 }
 
 function clearLab() {
