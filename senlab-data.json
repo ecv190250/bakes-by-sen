@@ -656,5 +656,19 @@
       "ratio": "Use 125g melted butter per 100g oil",
       "effect": "Butter adds dairy solids and roughly 15-18% water, so the cake may be slightly firmer and more aromatic."
     }
+  },
+  "water": {
+    "name": "Water",
+    "calories": 0,
+    "fat": 0.0,
+    "protein": 0.0,
+    "carbohydrates": 0.0,
+    "vitamins": ["None"],
+    "functional_role": "Hydrates starches and proteins, dissolves salt and sugar, and controls batter or dough consistency.",
+    "substitution": {
+      "altName": "Whole Milk",
+      "ratio": "1:1 by weight",
+      "effect": "Milk adds fat, protein, lactose, and browning. The bake will be richer and more tender but will no longer have the same neutral hydration."
+    }
   }
 }
