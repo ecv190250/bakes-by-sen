@@ -1776,13 +1776,19 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         });
 
+        const recipeCacheKey = 'sen_bakes_cache_v5';
+        const recipeCacheTtlMs = 5 * 60 * 1000;
+
         async function fetchMyFoodPosts() {
             const container = document.getElementById('posts-container');
             let allPosts = []; 
             try {
-                const cachedPosts = sessionStorage.getItem('sen_bakes_cache_v4');
-                if (cachedPosts) {
-                    allPosts = JSON.parse(cachedPosts);
+                const cachedPosts = sessionStorage.getItem(recipeCacheKey);
+                let cachedPayload = null;
+                try { cachedPayload = cachedPosts ? JSON.parse(cachedPosts) : null; } catch (cacheError) { sessionStorage.removeItem(recipeCacheKey); }
+                const cacheIsFresh = cachedPayload && Array.isArray(cachedPayload.posts) && Number(cachedPayload.savedAt) > Date.now() - recipeCacheTtlMs;
+                if (cacheIsFresh) {
+                    allPosts = cachedPayload.posts;
                     allPosts.forEach(p => p.date = new Date(p.date));
                 } else {
                     const response = await fetch(`https://api.github.com/repos/ecv190250/bakes-by-sen/contents/blog`);
@@ -1806,7 +1812,7 @@
                         }
                     }
                     allPosts.sort((a, b) => b.date - a.date);
-                    sessionStorage.setItem('sen_bakes_cache_v4', JSON.stringify(allPosts));
+                    sessionStorage.setItem(recipeCacheKey, JSON.stringify({ savedAt: Date.now(), posts: allPosts }));
                 }
                 allPosts.forEach(post => { post.category = post.category || inferCategory(post.title, post.body); });
                 renderCategoryFilters(allPosts);
