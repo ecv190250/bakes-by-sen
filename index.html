@@ -2455,9 +2455,18 @@ async function openSenlabWithDiagnoser() {
         return;
     }
     await loadSenLabData();
-    activeLabMixture = [];
     const formula = lastDiagnoserFormula;
-    ensureImportedLabItem('all_purpose_flour', 'Detected flour (all-purpose estimate)', formula.flour);
+    const detectedWeights = Object.values(formula).some(value => Number(value) > 0);
+    if (!detectedWeights) {
+        const status = document.getElementById('senlabImportStatus');
+        if (status) status.textContent = 'No ingredient weights detected yet. Enter flour and the available ingredient weights in Diagnoser, run the analysis, then import again.';
+        const labApp = document.getElementById('senlab-app');
+        if (labApp.style.display === 'none' || labApp.style.display === '') await toggleSenlab();
+        return;
+    }
+    activeLabMixture = [];
+    const flourKey = lastDiagnoserTitle.toLowerCase().includes('cake') ? 'cake_flour' : 'all_purpose_flour';
+    ensureImportedLabItem(flourKey, 'Imported flour', formula.flour);
     ensureImportedLabItem('water', 'Water', formula.water);
     ensureImportedLabItem('whole_milk', 'Whole Milk', formula.milkLiquid);
     ensureImportedLabItem('milk_powder_whole', 'Dry Milk Powder (Whole)', formula.milkPowder);
