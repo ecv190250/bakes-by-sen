@@ -16,4 +16,14 @@ collections:
       - {label: "Date", name: "date", widget: "datetime"}
       # CHANGE THIS LINE BELOW:
       - {label: "Featured Image", name: "image", widget: "image", required: false, path: "images"}
+      - label: "Content type"
+        name: "content_type"
+        widget: "select"
+        options: ["Recipe", "Journal"]
+        default: "Recipe"
+      - label: "Category"
+        name: "category"
+        widget: "select"
+        required: false
+        options: ["Cakes", "Cookies", "Pastry", "Breakfast", "Other"]
       - {label: "Body", name: "body", widget: "markdown"}
