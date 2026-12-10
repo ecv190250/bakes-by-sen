@@ -1175,6 +1175,18 @@
             baselineTimer = setTimeout(fetchBaseline, 800); 
         }
 
+        function getCakeBaselineKey(recipeName) {
+            const name = recipeName.toLowerCase();
+            if (name.includes('matilda') || name.includes('chocolate') || name.includes('devil') || name.includes('black forest') || name.includes('cocoa')) return 'chocolate cake';
+            if (name.includes('chiffon')) return 'chiffon cake';
+            if (name.includes('genoise') || name.includes('sponge')) return name.includes('genoise') ? 'genoise' : 'sponge cake';
+            if (name.includes('pound')) return 'pound cake';
+            if (name.includes('carrot')) return 'carrot cake';
+            if (name.includes('banana')) return 'banana cake';
+            if (name.includes('vanilla')) return 'vanilla cake';
+            return 'cake';
+        }
+
         async function fetchBaseline() {
             const recipeName = document.getElementById('sc-target').value.toLowerCase().trim();
             const display = document.getElementById('baseline-comparison');
@@ -1192,17 +1204,18 @@
                 const response = await fetch('standards.json');
                 const database = await response.json();
 
-                // Find a match in the database
-                let foundKey = Object.keys(database).find(key => recipeName.includes(key));
+                // Select the most specific family baseline before falling back to a generic reference.
+                let foundKey = recipeName.includes('cake') ? getCakeBaselineKey(recipeName) : Object.keys(database).find(key => recipeName.includes(key));
 
                 if (foundKey) {
                     const std = database[foundKey];
                     display.innerHTML = `
                         <div class="info-box" style="margin-top: 5px; padding: 12px; font-size: 0.85rem;">
-                            <strong style="color:var(--dark);"><i class="fa-solid fa-book-open" style="color:var(--primary);"></i> API Baseline for ${foundKey.toUpperCase()}:</strong><br>
+                            <strong style="color:var(--dark);"><i class="fa-solid fa-book-open" style="color:var(--primary);"></i> ${recipeName.includes('cake') ? 'Cake reference range' : 'API Baseline'} for ${foundKey.toUpperCase()}:</strong><br>
                             <span style="display:inline-block; margin-top:4px;">
-                                💧 Hydration: ${std.hydration}% &nbsp;|&nbsp; 🧂 Salt: ${std.salt}% &nbsp;|&nbsp; 🧈 Fat: ${std.fat}%
+                                💧 Hydration: ${std.hydration}${std.hydration === 'varies by cake family' ? '' : '%'} &nbsp;|&nbsp; 🧂 Salt: ${std.salt}% &nbsp;|&nbsp; 🧈 Fat: ${std.fat}%
                             </span>
+                            ${std.note ? `<small style="display:block;margin-top:6px;color:#765b4c;">${std.note}</small>` : ''}
                         </div>
                     `;
                 } else {
@@ -1268,6 +1281,8 @@
             let idealTemp = "220°C (430°F)";
             let idealTime = "30-40 mins";
             let procedure = "Autolyse, knead until windowpane, bulk ferment, shape, proof, score, and bake with steam.";
+            let cakeFamily = '';
+            let cakeHydrationFloor = null;
 
             if (target.includes("chimney") || target.includes("kürtőskalács")) {
                 detectedType = "Chimney Cake (Kürtőskalács)"; typeIcon = "🥐";
@@ -1300,9 +1315,11 @@
                 procedure = "Mix dry ingredients in one bowl. Mix wet ingredients in another. Fold wet into dry until *just* combined (lumps are fine). Overmixing causes tunneling and toughness. Bake immediately.";
             }
             else if (target.includes("cake") || target.includes("sponge") || target.includes("genoise")) {
-                detectedType = "Cake Batter"; typeIcon = "🍰";
+                cakeFamily = target.includes("matilda") || target.includes("chocolate") || target.includes("devil") || target.includes("cocoa") ? "Chocolate" : target.includes("chiffon") ? "Chiffon" : target.includes("genoise") || target.includes("sponge") ? "Sponge / Genoise" : target.includes("pound") ? "Pound" : target.includes("carrot") ? "Carrot" : target.includes("banana") ? "Banana" : target.includes("vanilla") ? "Vanilla" : "Butter / Oil";
+                cakeHydrationFloor = { Chocolate: 50, Chiffon: 45, "Sponge / Genoise": 30, Pound: 30, Carrot: 55, Banana: 50, Vanilla: 40, "Butter / Oil": 40 }[cakeFamily];
+                detectedType = `${cakeFamily} Cake Batter`; typeIcon = "🍰";
                 idealTemp = "175°C (350°F)"; idealTime = "25-35 mins";
-                procedure = "Cream fats and sugar until light and fluffy. Slowly add room temperature eggs. Alternate folding in sifted dry ingredients and liquids. Do not overmix. Bake until a skewer comes out clean.";
+                procedure = cakeFamily === "Chocolate" ? "Mix cocoa with the dry ingredients and check the acid/leavener balance. Add liquids gradually, then fold just until combined. Bake until the center is set." : cakeFamily === "Sponge / Genoise" ? "Whip eggs and sugar to the ribbon stage. Fold in sifted flour gently, then bake immediately to preserve the foam." : cakeFamily === "Chiffon" ? "Combine the oil-based batter separately from the whipped egg whites. Fold the foam in gently and cool the cake upside down if the pan requires it." : cakeFamily === "Pound" ? "Cream butter and sugar thoroughly, add eggs gradually, then fold in flour without overmixing. Bake until the center is fully set." : "Cream fats and sugar until light and fluffy. Slowly add room-temperature eggs. Alternate folding in sifted dry ingredients and liquids. Do not overmix. Bake until a skewer comes out clean.";
             } 
             else if (target.includes("brioche") || target.includes("babka") || target.includes("challah") || target.includes("milk") || fatPct > 15 || sugarPct > 10) {
                 detectedType = "Enriched Dough (Brioche style)"; typeIcon = "🍞";
@@ -1394,10 +1411,10 @@
                 if (hydration < 100) { issuesFound++; html += `<div class="insight-block"><div class="diagnosis alert-diagnosis">⚠️ Hydration too low.</div><p class="solution"><strong>💡 Fix:</strong> Choux pastry requires massive hydration (125-150% including eggs) because it relies entirely on steam to puff up. Add more liquid/eggs.</p></div>`; }
             }
             else if (detectedType.includes("Cookie") || detectedType.includes("Cake") || detectedType.includes("Quick Bread / Muffin")) {
-                if (sugarPct < 40 && detectedType.includes("Cake") && !target.includes("muffin")) { issuesFound++; html += `<div class="insight-block"><div class="diagnosis">📉 Low Sugar for Cake.</div><p class="solution"><strong>💡 Fix:</strong> The texture will be more similar to bread or a scone. Cakes usually require 80-100% sugar.</p></div>`; }
                 if (sugarPct < 50 && detectedType.includes("Cookie")) { issuesFound++; html += `<div class="insight-block"><div class="diagnosis">📉 Low Sugar.</div><p class="solution"><strong>💡 Fix:</strong> Traditional cookies need 80-100% sugar-to-flour ratio for proper spread, caramelization, and chewiness.</p></div>`; }
                 if (fatPct < 40 && detectedType.includes("Cookie")) { issuesFound++; html += `<div class="insight-block"><div class="diagnosis">📉 Low Fat.</div><p class="solution"><strong>💡 Fix:</strong> Cookies rely on fat for tenderness. Consider increasing butter to 60-80%.</p></div>`; }
-                if (hydration < 60 && !detectedType.includes("Cookie")) { issuesFound++; html += `<div class="insight-block"><div class="diagnosis alert-diagnosis">⚠️ Batter is too dry.</div><p class="solution"><strong>💡 Fix:</strong> Add more liquid (milk/buttermilk) to ensure a tender, moist crumb.</p></div>`; }
+                if (detectedType.includes("Cake") && cakeHydrationFloor !== null && hydration < cakeHydrationFloor) { issuesFound++; html += `<div class="insight-block"><div class="diagnosis alert-diagnosis">⚠️ Low working hydration for ${cakeFamily} cake.</div><p class="solution"><strong>💡 Fix:</strong> This is a family reference, not a universal target. Check whether eggs, fruit purée, dairy, or other moisture-bearing ingredients were entered before adding liquid.</p></div>`; }
+                if (!detectedType.includes("Cake") && hydration < 60 && !detectedType.includes("Cookie")) { issuesFound++; html += `<div class="insight-block"><div class="diagnosis alert-diagnosis">⚠️ Batter is too dry.</div><p class="solution"><strong>💡 Fix:</strong> Add more liquid (milk/buttermilk) to ensure a tender, moist crumb.</p></div>`; }
 
                 if (yeast === 0 && starter === 0 && bakingPowder === 0 && bakingSoda === 0) { 
                     issuesFound++; 
@@ -2270,7 +2287,20 @@ function resolveLabIngredientKey(label) {
         'baking powder': 'baking_powder',
         'baking soda cream of tartar': 'baking_soda',
         'lemon juice white vinegar': 'citric_acid',
-        'natural cocoa powder': 'dutch_cocoa_powder',
+        'natural cocoa powder': 'natural_cocoa_powder',
+        'cocoa powder': 'natural_cocoa_powder',
+        'unsweetened cocoa powder': 'natural_cocoa_powder',
+        'dark chocolate': 'dark_chocolate',
+        'chocolate chips': 'dark_chocolate',
+        'vanilla extract': 'vanilla_extract',
+        'vanilla essence': 'vanilla_extract',
+        'sour cream': 'sour_cream',
+        'cream cheese': 'cream_cheese',
+        'plain yogurt': 'plain_yogurt',
+        'greek yogurt': 'plain_yogurt',
+        'canola oil': 'neutral_oil',
+        'grapeseed oil': 'neutral_oil',
+        'vegetable oil': 'neutral_oil',
         'egg yolks': 'eggs',
         'aquafaba chickpea liquid': 'oat_milk'
     };
