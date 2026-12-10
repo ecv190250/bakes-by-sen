@@ -881,6 +881,8 @@
                 <button type="button" class="chat-suggestion-btn" onclick="askSuggestedQuestion('How do I scale this recipe?')">Scale this recipe</button>
                 <button type="button" class="chat-suggestion-btn" onclick="askSuggestedQuestion('What can I substitute in this recipe?')">Substitutions</button>
                 <button type="button" class="chat-suggestion-btn" onclick="askSuggestedQuestion('Explain the most important step in this recipe.')">Explain a step</button>
+                <button type="button" class="chat-suggestion-btn" onclick="askSuggestedQuestion('Explain my current Diagnoser result.')">Explain diagnosis</button>
+                <button type="button" class="chat-suggestion-btn" onclick="askSuggestedQuestion('Explain my current SenLab nutrition label.')">Explain nutrition</button>
             </div>
 
             <div class="chat-footer">
@@ -2170,134 +2172,154 @@ function askSuggestedQuestion(question) {
     sendChatMessage();
 }
 
+function readInputValue(id) {
+    return document.getElementById(id)?.value || '';
+}
+
+function getAiBakingContext() {
+    const formulaIds = ['sc-flour', 'sc-water', 'sc-milk-liquid', 'sc-milk-powder', 'sc-salt', 'sc-yeast', 'sc-starter', 'sc-baking-powder', 'sc-baking-soda', 'sc-acid', 'sc-cocoa', 'sc-butter', 'sc-sugar', 'sc-eggs', 'sc-vanilla'];
+    const diagnoserFormula = Object.fromEntries(formulaIds.map(id => [id.replace(/^sc-/, ''), readInputValue(id)]));
+    const diagnosis = document.getElementById('sencal-output')?.innerText.trim().slice(0, 5000) || '';
+    const senlab = {
+        ingredients: typeof activeLabMixture !== 'undefined' ? activeLabMixture.map(item => ({ name: item.name, weight: item.weight })) : [],
+        servings: readInputValue('labServings'),
+        per100g: {
+            calories: document.getElementById('label100Calories')?.textContent || '',
+            fat: document.getElementById('label100Fat')?.textContent || '',
+            carbohydrates: document.getElementById('label100Carbs')?.textContent || '',
+            protein: document.getElementById('label100Protein')?.textContent || ''
+        },
+        perServing: {
+            size: document.getElementById('labelServingSize')?.textContent || '',
+            calories: document.getElementById('labelServingCalories')?.textContent || '',
+            fat: document.getElementById('labelServingFat')?.textContent || '',
+            carbohydrates: document.getElementById('labelServingCarbs')?.textContent || '',
+            protein: document.getElementById('labelServingProtein')?.textContent || ''
+        },
+        allergens: document.getElementById('senlabAllergens')?.textContent || '',
+        notes: document.getElementById('senlabFormulaNotes')?.textContent || ''
+    };
+    return {
+        target: readInputValue('sc-target'),
+        diagnoserFormula,
+        diagnosis,
+        senlab,
+        recipe: getActiveRecipeContext()
+    };
+}
+
+function getLocalBakingFallback(question, context) {
+    const lower = question.toLowerCase();
+    const formula = context.diagnoserFormula || {};
+    const hasFormula = Object.values(formula).some(value => Number(value) > 0);
+    const hasSenlab = context.senlab?.ingredients?.length;
+    if ((lower.includes('diagnos') || lower.includes('formula') || lower.includes('baker')) && hasFormula) {
+        return `I cannot reach the AI service right now, but your local Diagnoser is still available. The current formula has ${formula.flour || 0}g flour, ${formula.water || 0}g water, ${formula.eggs || 0}g eggs, and ${formula.vanilla || 0}g vanilla essence or extract. Review the Diagnoser result shown above for hydration, leavening, and baker’s percentages.`;
+    }
+    if ((lower.includes('nutrition') || lower.includes('calorie') || lower.includes('allergen')) && hasSenlab) {
+        const facts = context.senlab.per100g;
+        return `I cannot reach the AI service right now, but your SenLab label is still available. Per 100g: ${facts.calories}, ${facts.fat} total fat, ${facts.carbohydrates} total carbohydrate, and ${facts.protein} protein. Allergens: ${context.senlab.allergens}`;
+    }
+    return 'The AI service is temporarily unavailable. Your recipe, Diagnoser calculations, and SenLab nutrition label are still available. Please try the question again in a moment.';
+}
+
+async function requestSousChefAnswer(question, context) {
+    let lastError = null;
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 20000);
+        try {
+            const response = await fetch('https://bakes-ai-proxy.rikzhash1902.workers.dev', {
+                method: 'POST',
+                signal: controller.signal,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ question, context })
+            });
+            const raw = await response.text();
+            let data;
+            try { data = JSON.parse(raw); } catch (parseError) { throw new Error(`Invalid proxy response (${response.status})`); }
+            if (!response.ok) {
+                const error = new Error(data.error || `Proxy returned ${response.status}`);
+                error.retryable = response.status === 408 || response.status === 429 || response.status >= 500;
+                throw error;
+            }
+            if (!data.answer || typeof data.answer !== 'string') throw new Error('The proxy returned no answer.');
+            if (data.answer.includes('DIAGNOSTIC CODE') || data.answer.includes('WORKER ERROR')) throw new Error('The AI proxy reported a worker error.');
+            return data.answer;
+        } catch (error) {
+            lastError = error;
+            const retryable = error.name === 'AbortError' || error.retryable || !('retryable' in error);
+            if (attempt < 2 && retryable) await new Promise(resolve => setTimeout(resolve, 700));
+            else break;
+        } finally {
+            clearTimeout(timeoutId);
+        }
+    }
+    throw lastError || new Error('The AI proxy did not respond.');
+}
+
 async function sendChatMessage(retryText = null) {
     const input = document.getElementById('chatInput');
     const body = document.getElementById('chatBody');
-    
-    // 1. Retrieve and sanitize the message
     const rawText = retryText !== null ? retryText : input.value;
     const messageText = rawText.trim();
-
     if (!messageText) return;
-
-    // Helper to keep chat scrolled to the bottom
     const scrollToBottom = () => { body.scrollTop = body.scrollHeight; };
-
-    // 2. Render User Message (Only if it's a fresh send)
     if (retryText === null) {
         const userDiv = document.createElement('div');
         userDiv.className = 'msg-bubble msg-user';
-        userDiv.textContent = messageText; 
+        userDiv.textContent = messageText;
         body.appendChild(userDiv);
         input.value = '';
     }
-    
     scrollToBottom();
-
     const lowerInput = messageText.toLowerCase();
-    let responseHTML = "";
+    let responseHTML = '';
     let isError = false;
-
-    // 3. Fast-Path / Static Logic 
     const greetings = ['hi', 'hello', 'hey'];
-    if (greetings.includes(lowerInput)) {
-        responseHTML = marked.parse("Hello there, Chef Erick! What are we baking from scratch today?");
-    } else if (lowerInput.includes('help') && messageText.split(' ').length < 3) {
-        responseHTML = marked.parse("I am here to help! You can ask me about scaling, dough consistency, or any specific baking technique.");
-    }
-
-    // 4. API Call with Timeout & Advanced Error Handling
+    if (greetings.includes(lowerInput)) responseHTML = marked.parse("Hello there, Chef Erick! What are we baking from scratch today?");
+    else if (lowerInput.includes('help') && messageText.split(' ').length < 3) responseHTML = marked.parse('I am here to help! You can ask me about scaling, dough consistency, or any specific baking technique.');
     if (!responseHTML) {
-        // Generate Loading Bubble
         const loadingId = `loading-${Date.now()}`;
         const loadingDiv = document.createElement('div');
         loadingDiv.className = 'msg-bubble msg-bot';
         loadingDiv.id = loadingId;
-        loadingDiv.innerHTML = `
-            <img src="images/erick-pic-.jpg" alt="Erick" class="msg-bot-avatar">
-            <div class="chat-loading-text">
-                <i class="fa-solid fa-cookie-bite fa-spin"></i> 
-                <em>Checking the recipe books...</em>
-            </div>
-        `;
+        loadingDiv.innerHTML = `<img src="images/erick-pic-.jpg" alt="Erick" class="msg-bot-avatar"><div class="chat-loading-text"><i class="fa-solid fa-cookie-bite fa-spin"></i><em>Checking the recipe books...</em></div>`;
         body.appendChild(loadingDiv);
         scrollToBottom();
-
-        // 60 Second Timeout Controller
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 60000);
-
+        const context = getAiBakingContext();
         try {
-            const targetEl = document.getElementById('sc-target');
-            const flourEl = document.getElementById('sc-flour');
-
-            const aiResponse = await fetch('https://bakes-ai-proxy.rikzhash1902.workers.dev', {
-                method: 'POST',
-                signal: controller.signal,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ 
-                    question: messageText,
-                    context: {
-                        target: targetEl ? targetEl.value : '',
-                        flour: flourEl ? flourEl.value : '',
-                        recipe: getActiveRecipeContext()
-                    }
-                })
-            });
-
-            const data = await aiResponse.json();
-            
-            // Check if Cloudflare sent us a Bakery Error with a diagnostic code
-            if (data.answer && (data.answer.includes("DIAGNOSTIC CODE") || data.answer.includes("WORKER ERROR"))) {
-                isError = true; 
-            }
-            
-            // Parse the markdown safely
-            responseHTML = marked.parse(data.answer || "I'm not quite sure how to answer that.");
-
+            const answer = await requestSousChefAnswer(messageText, context);
+            responseHTML = marked.parse(answer);
         } catch (error) {
             isError = true;
-            if (error.name === 'AbortError') {
-                responseHTML = "<p>The connection timed out. The dough might be resting too long! Try again.</p>";
-            } else {
-                responseHTML = `<p>I'm having trouble connecting to the ovens right now. (Frontend Error: ${error.message})</p>`;
-            }
-            console.error("AI Chat Error:", error);
+            responseHTML = marked.parse(getLocalBakingFallback(messageText, context));
+            console.error('AI Chat Error:', error);
         } finally {
-            clearTimeout(timeoutId);
-            const loader = document.getElementById(loadingId);
-            if (loader) loader.remove();
+            document.getElementById(loadingId)?.remove();
         }
     }
-
-    // 5. Securely Render Final Bot Response & Bind Retry Button
     const botDiv = document.createElement('div');
     botDiv.className = 'msg-bubble msg-bot';
-    
     const avatarImg = document.createElement('img');
-    avatarImg.src = "images/erick-pic-.jpg";
-    avatarImg.alt = "Erick";
-    avatarImg.className = "msg-bot-avatar";
+    avatarImg.src = 'images/erick-pic-.jpg';
+    avatarImg.alt = 'Erick';
+    avatarImg.className = 'msg-bot-avatar';
     botDiv.appendChild(avatarImg);
-
     const contentDiv = document.createElement('div');
-    contentDiv.innerHTML = responseHTML; 
-    
+    contentDiv.innerHTML = responseHTML;
     if (isError) {
         const retryBtn = document.createElement('button');
         retryBtn.className = 'chat-retry-btn';
         retryBtn.innerHTML = '<i class="fa-solid fa-rotate-right"></i> Retry Question';
-        retryBtn.onclick = () => sendChatMessage(messageText); 
-        
+        retryBtn.onclick = () => sendChatMessage(messageText);
         contentDiv.appendChild(document.createElement('br'));
         contentDiv.appendChild(retryBtn);
     }
-
     botDiv.appendChild(contentDiv);
     body.appendChild(botDiv);
     scrollToBottom();
 }
-       
         // Initialize fetch on page load
         fetchMyFoodPosts();
 
