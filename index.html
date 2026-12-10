@@ -1205,7 +1205,8 @@
                 const database = await response.json();
 
                 // Select the most specific family baseline before falling back to a generic reference.
-                let foundKey = recipeName.includes('cake') ? getCakeBaselineKey(recipeName) : Object.keys(database).find(key => recipeName.includes(key));
+                const isCakeTitle = /cake|matilda|chocolate|devil|chiffon|genoise|sponge|pound|carrot|banana|vanilla/.test(recipeName);
+                let foundKey = isCakeTitle ? getCakeBaselineKey(recipeName) : Object.keys(database).find(key => recipeName.includes(key));
 
                 if (foundKey) {
                     const std = database[foundKey];
@@ -1252,6 +1253,9 @@
             const butter = parseFloat(document.getElementById('sc-butter').value) || 0;
             const sugar = parseFloat(document.getElementById('sc-sugar').value) || 0;
             const eggs = parseFloat(document.getElementById('sc-eggs').value) || 0;
+
+            lastDiagnoserFormula = { flour, water, milkLiquid: milkLiq, milkPowder: milkPow, salt, yeast, starter, bakingPowder, bakingSoda, acid, butter, sugar, eggs };
+            lastDiagnoserTitle = document.getElementById('sc-target').value.trim() || 'Manual Diagnoser formula';
             
             // Scaling target check
             const scaleTarget = parseFloat(document.getElementById('sc-scale-target').value) || 0;
@@ -1314,7 +1318,7 @@
                 idealTemp = "200°C (400°F) for 5 mins, then 175°C (350°F)"; idealTime = "15-25 mins";
                 procedure = "Mix dry ingredients in one bowl. Mix wet ingredients in another. Fold wet into dry until *just* combined (lumps are fine). Overmixing causes tunneling and toughness. Bake immediately.";
             }
-            else if (target.includes("cake") || target.includes("sponge") || target.includes("genoise")) {
+            else if (target.includes("cake") || target.includes("matilda") || target.includes("chocolate") || target.includes("devil") || target.includes("sponge") || target.includes("genoise") || target.includes("chiffon") || target.includes("pound") || target.includes("carrot") || target.includes("banana") || target.includes("vanilla")) {
                 cakeFamily = target.includes("matilda") || target.includes("chocolate") || target.includes("devil") || target.includes("cocoa") ? "Chocolate" : target.includes("chiffon") ? "Chiffon" : target.includes("genoise") || target.includes("sponge") ? "Sponge / Genoise" : target.includes("pound") ? "Pound" : target.includes("carrot") ? "Carrot" : target.includes("banana") ? "Banana" : target.includes("vanilla") ? "Vanilla" : "Butter / Oil";
                 cakeHydrationFloor = { Chocolate: 50, Chiffon: 45, "Sponge / Genoise": 30, Pound: 30, Carrot: 55, Banana: 50, Vanilla: 40, "Butter / Oil": 40 }[cakeFamily];
                 detectedType = `${cakeFamily} Cake Batter`; typeIcon = "🍰";
@@ -2329,8 +2333,16 @@ async function openSenlabWithDiagnoser() {
         return;
     }
     await loadSenLabData();
-    activeLabMixture = [];
     const formula = lastDiagnoserFormula;
+    const detectedWeights = Object.values(formula).some(value => Number(value) > 0);
+    if (!detectedWeights) {
+        const status = document.getElementById('senlabImportStatus');
+        if (status) status.textContent = 'No ingredient weights detected yet. Enter flour and the available ingredient weights in Diagnoser, run the analysis, then import again.';
+        const labApp = document.getElementById('senlab-app');
+        if (labApp.style.display === 'none' || labApp.style.display === '') await toggleSenlab();
+        return;
+    }
+    activeLabMixture = [];
     ensureImportedLabItem(lastDiagnoserTitle.toLowerCase().includes('cake') ? 'cake_flour' : 'all_purpose_flour', 'Imported flour', formula.flour);
     ensureImportedLabItem('water', 'Water', formula.water);
     ensureImportedLabItem('whole_milk', 'Whole Milk', formula.milkLiquid);
