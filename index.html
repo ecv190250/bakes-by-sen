@@ -222,21 +222,6 @@
         @keyframes videoCardRise { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
         @media (prefers-reduced-motion: reduce) { .chimney-video-card { animation: none; } }
 
-        /* Make Bakes game feature */
-        .bakery-game-section { margin: 0 auto 2.5rem; padding: clamp(1.1rem, 3vw, 1.75rem); max-width: 1080px; border: 1px solid rgba(212, 138, 68, 0.38); border-radius: 24px; background: linear-gradient(135deg, #fffaf3 0%, #f8eadb 100%); box-shadow: 0 16px 34px rgba(79, 48, 32, 0.1); }
-        .bakery-game-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
-        .bakery-game-heading h2 { margin: 0; color: var(--dark); font-family: 'Playfair Display', serif; font-size: clamp(1.55rem, 3vw, 2.2rem); }
-        .bakery-game-heading p { max-width: 620px; margin: 0.35rem 0 0; color: var(--muted); line-height: 1.6; }
-        .bakery-game-badge { flex: 0 0 auto; padding: 0.4rem 0.65rem; border-radius: 999px; background: rgba(185, 87, 91, 0.11); color: var(--primary); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-        .bakery-game-frame { position: relative; overflow: hidden; min-height: 520px; border: 3px solid #f0d6b4; border-radius: 16px; background: #2c1e16; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.55); }
-        .bakery-game-frame iframe { display: block; width: 100%; height: min(68vh, 680px); min-height: 520px; border: 0; }
-        .bakery-game-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 0.8rem; }
-        .bakery-game-note { margin: 0; color: #765b4c; font-size: 0.78rem; line-height: 1.45; }
-        .bakery-game-link { display: inline-flex; align-items: center; gap: 0.45rem; flex: 0 0 auto; padding: 0.6rem 0.85rem; border-radius: 999px; background: var(--dark); color: white; font-size: 0.75rem; font-weight: 600; text-decoration: none; transition: transform 0.2s ease, background 0.2s ease; }
-        .bakery-game-link:hover { background: var(--primary); transform: translateY(-1px); }
-        @media (max-width: 700px) { .bakery-game-heading { display: block; } .bakery-game-badge { display: inline-block; margin-top: 0.8rem; } .bakery-game-frame, .bakery-game-frame iframe { min-height: 430px; } .bakery-game-footer { align-items: flex-start; flex-direction: column; } .bakery-game-link { width: 100%; justify-content: center; } }
-        @media (prefers-reduced-motion: reduce) { .bakery-game-link { transition: none; } }
-        
         footer { text-align: center; padding: 2rem 1rem; background: var(--dark); color: var(--light); margin-top: 2rem; opacity: 0; animation: elegantFadeUp 1s ease-out 1.2s forwards;}
 
         @media (max-width: 850px) {
@@ -516,7 +501,7 @@
             <div class="hero-description">A warm kitchen corner for tested recipes, thoughtful techniques, and the little details that make every bake worth repeating.</div>
             <div class="hero-actions">
                 <a class="hero-action" href="#recipe-journal-heading"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Open the Recipe Book</a>
-                <a class="hero-action" href="#bakery-game"><i class="fa-solid fa-gamepad" aria-hidden="true"></i> Play Make Bakes</a>
+                <a class="hero-action" href="https://makebakes-jhmcku5w.manus.game" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-gamepad" aria-hidden="true"></i> Play Make Bakes</a>
                 <button type="button" class="hero-action secondary" onclick="toggleChatWindow()"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Ask the Baking Sous-Chef</button>
             </div>
         </div>
@@ -546,6 +531,7 @@
                 <a href="https://www.instagram.com/senpairikz?utm_source=qr" target="_blank" rel="noopener noreferrer" class="social-btn" aria-label="Instagram"><i class="fab fa-instagram" aria-hidden="true"></i></a>
                 <a href="https://www.tiktok.com/@senpairikz?lang=en" target="_blank" rel="noopener noreferrer" class="social-btn" aria-label="TikTok"><i class="fab fa-tiktok" aria-hidden="true"></i></a>
                 <a href="https://www.linkedin.com/in/erick-villabroza-55b14a108/" target="_blank" rel="noopener noreferrer" class="social-btn" aria-label="LinkedIn"><i class="fab fa-linkedin-in" aria-hidden="true"></i></a>
+                <a href="https://makebakes-jhmcku5w.manus.game" target="_blank" rel="noopener noreferrer" class="social-btn" aria-label="Play Make Bakes game (opens in a new tab)" title="Play Make Bakes"><i class="fa-solid fa-gamepad" aria-hidden="true"></i></a>
             </div>
         </div>
     </header>
@@ -564,22 +550,6 @@
     <div class="overlay" id="overlay"></div>
 
     <main>
-        <section class="bakery-game-section" id="bakery-game" aria-labelledby="bakery-game-heading">
-            <div class="bakery-game-heading">
-                <div>
-                    <h2 id="bakery-game-heading">Make Bakes by Sen</h2>
-                    <p>Step into the bakery, try a hands-on baking shift, and take a playful break between recipes.</p>
-                </div>
-                <span class="bakery-game-badge">Play in the bakery</span>
-            </div>
-            <div class="bakery-game-frame">
-                <iframe src="https://makebakes-jhmcku5w.manus.game" title="Make Bakes by Sen baking game" loading="lazy" allow="fullscreen" allowfullscreen></iframe>
-            </div>
-            <div class="bakery-game-footer">
-                <p class="bakery-game-note">The game opens inside Bakes by Sen. If your browser blocks the embedded view, open the bakery in a new tab.</p>
-                <a class="bakery-game-link" href="https://makebakes-jhmcku5w.manus.game" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Open game in new tab</a>
-            </div>
-        </section>
         <p class="intro-quote">"Flour, butter, and a little bit of patience. That's how every recipe here begins—no shortcuts, just a genuine passion for baking."</p>
         <p class="recipe-guide">Choose a recipe below to view the full instructions.</p>
 
