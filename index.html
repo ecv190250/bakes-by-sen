@@ -619,7 +619,8 @@
                 <div class="input-group"><label>Starter (g)</label><input type="number" id="sc-starter" placeholder="e.g. 100" oninput="runSencal()"></div>
                 <div class="input-group"><label>Baking Powder (g)</label><input type="number" id="sc-baking-powder" placeholder="e.g. 10" oninput="runSencal()"></div>
                 <div class="input-group"><label>Baking Soda (g)</label><input type="number" id="sc-baking-soda" placeholder="e.g. 3" oninput="runSencal()"></div>
-                <div class="input-group"><label>Acidic Liquids/Cocoa (g)</label><input type="number" id="sc-acid" placeholder="e.g. 50" oninput="runSencal()" title="Buttermilk, yogurt, lemon juice, or natural cocoa powder"></div>
+                <div class="input-group"><label>Acidic Liquids (g)</label><input type="number" id="sc-acid" placeholder="e.g. 50" oninput="runSencal()" title="Buttermilk, yogurt, lemon juice, or vinegar"></div>
+                <div class="input-group"><label>Cocoa Powder (g)</label><input type="number" id="sc-cocoa" placeholder="e.g. 40" oninput="runSencal()"></div>
             </div>
 
             <div class="sencal-section-title">Enrichments</div>
@@ -680,7 +681,10 @@
 
                 <div class="nutrition-facts-box">
                     <h3><i class="fa-solid fa-chart-pie"></i> Combined Nutrition Profile</h3>
+                    <p id="senlabNutritionNote" style="margin:0 0 10px; color:#765b4c; font-size:0.78rem; line-height:1.45;">Approximate values per 100g of each ingredient. Totals depend on the weights entered.</p>
+                    <div class="nutri-stat"><span>Formula Weight:</span> <strong id="totalFormulaWeight">0</strong> g</div>
                     <div class="nutri-stat"><span>Total Calories:</span> <strong id="totalCalories">0</strong> kcal</div>
+                    <div class="nutri-stat"><span>Calories per 100g:</span> <strong id="caloriesPer100g">0</strong> kcal</div>
                     <div class="nutri-stat"><span>Total Fats:</span> <strong id="totalFats">0</strong>g</div>
                     <div class="nutri-stat"><span>Total Protein:</span> <strong id="totalProtein">0</strong>g</div>
                     <div class="nutri-stat"><span>Total Carbohydrates:</span> <strong id="totalCarbs">0</strong>g</div>
@@ -1032,7 +1036,7 @@
         }
 
         function clearDiagnoserFormula() {
-            ['sc-target', 'sc-scale-target', 'sc-flour', 'sc-water', 'sc-milk-liquid', 'sc-milk-powder', 'sc-salt', 'sc-yeast', 'sc-starter', 'sc-baking-powder', 'sc-baking-soda', 'sc-acid', 'sc-butter', 'sc-sugar', 'sc-eggs'].forEach(id => setDiagnoserInput(id, 0));
+            ['sc-target', 'sc-scale-target', 'sc-flour', 'sc-water', 'sc-milk-liquid', 'sc-milk-powder', 'sc-salt', 'sc-yeast', 'sc-starter', 'sc-baking-powder', 'sc-baking-soda', 'sc-acid', 'sc-cocoa', 'sc-butter', 'sc-sugar', 'sc-eggs'].forEach(id => setDiagnoserInput(id, 0));
             document.getElementById('sc-symptom').value = 'none';
             document.getElementById('baseline-comparison').style.display = 'none';
             document.getElementById('sencal-output').style.display = 'none';
@@ -1056,7 +1060,7 @@
             const selectedIndex = componentIndex === 'all' ? 'all' : Number(componentIndex);
             const ingredientLines = selectedIndex === 'all' ? allIngredientLines : (componentSections[selectedIndex]?.lines || allIngredientLines);
             if (!ingredientLines.length) ingredientLines.push(parsed.body.textContent.toLowerCase());
-            const amounts = { flour: 0, water: 0, milkLiquid: 0, milkPowder: 0, salt: 0, yeast: 0, starter: 0, bakingPowder: 0, bakingSoda: 0, acid: 0, butter: 0, sugar: 0, eggs: 0 };
+            const amounts = { flour: 0, water: 0, milkLiquid: 0, milkPowder: 0, salt: 0, yeast: 0, starter: 0, bakingPowder: 0, bakingSoda: 0, acid: 0, cocoa: 0, butter: 0, sugar: 0, eggs: 0 };
             const containsPhrase = (line, phrase) => {
                 const words = line.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(Boolean);
                 const target = phrase.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(Boolean);
@@ -1126,7 +1130,8 @@
             amounts.butter = findAmount(['butter', 'oil', 'shortening'], [], 'butter');
             amounts.sugar = findAmount(['brown sugar', 'caster sugar', 'granulated sugar', 'sugar'], [], 'sugar');
             amounts.eggs = findAmount(['eggs', 'egg']);
-            amounts.acid = findAmount(['buttermilk', 'yogurt', 'lemon juice', 'vinegar', 'natural cocoa', 'cocoa'], [], 'acid');
+            amounts.acid = findAmount(['buttermilk', 'yogurt', 'sour cream', 'lemon juice', 'vinegar'], [], 'acid');
+            amounts.cocoa = findAmount(['natural cocoa powder', 'dutch cocoa powder', 'cocoa powder', 'cocoa'], [], 'cocoa');
             lastDiagnoserEggCount = findCount(['eggs', 'egg']);
 
             lastDiagnoserFormula = amounts;
@@ -1248,6 +1253,7 @@
             const bakingPowder = parseFloat(document.getElementById('sc-baking-powder').value) || 0;
             const bakingSoda = parseFloat(document.getElementById('sc-baking-soda').value) || 0;
             const acid = parseFloat(document.getElementById('sc-acid').value) || 0;
+            const cocoa = parseFloat(document.getElementById('sc-cocoa').value) || 0;
             
             const butter = parseFloat(document.getElementById('sc-butter').value) || 0;
             const sugar = parseFloat(document.getElementById('sc-sugar').value) || 0;
@@ -1272,7 +1278,7 @@
             
             const bpPct = (bakingPowder / trueFlour) * 100;
             const bsPct = (bakingSoda / trueFlour) * 100;
-            const totalDough = flour + water + milkLiq + milkPow + salt + yeast + starter + bakingPowder + bakingSoda + acid + butter + sugar + eggs;
+            const totalDough = flour + water + milkLiq + milkPow + salt + yeast + starter + bakingPowder + bakingSoda + acid + cocoa + butter + sugar + eggs;
             const totalLeavening = bpPct + bsPct + yeastPct;
 
             // Universal Baseline Detection
@@ -1386,7 +1392,8 @@
             addRow("Milk Powder", milkPow);
             addRow("Baking Powder", bakingPowder);
             addRow("Baking Soda", bakingSoda);
-            addRow("Acidic Liquids/Cocoa", acid);
+            addRow("Acidic Liquids", acid);
+            addRow("Cocoa Powder", cocoa);
 
             html += `</table></div>`;
 
@@ -1464,7 +1471,7 @@
             // Scaled Production Sheet Engine
             if (scaleTarget > 0) {
                 const factor = scaleTarget / flour;
-                const baseTotal = flour + water + milkLiq + milkPow + salt + yeast + starter + bakingPowder + bakingSoda + acid + butter + sugar + eggs;
+                const baseTotal = flour + water + milkLiq + milkPow + salt + yeast + starter + bakingPowder + bakingSoda + acid + cocoa + butter + sugar + eggs;
                 const scaledTotal = baseTotal * factor;
                 
                 let productionSheetHtml = `
@@ -1488,7 +1495,8 @@
                 if (sugar > 0) productionSheetHtml += `<tr style="border-bottom: 1px solid #eee;"><td style="padding: 6px 0;">🍬 Sugar</td><td style="padding: 6px 0; text-align: right;">${(sugar * factor).toFixed(0)}g</td></tr>`;
                 if (eggs > 0) productionSheetHtml += `<tr style="border-bottom: 1px solid #eee;"><td style="padding: 6px 0;">🥚 Eggs</td><td style="padding: 6px 0; text-align: right;">${(eggs * factor).toFixed(0)}g</td></tr>`;
                 if (starter > 0) productionSheetHtml += `<tr style="border-bottom: 1px solid #eee;"><td style="padding: 6px 0;">🏺 Starter</td><td style="padding: 6px 0; text-align: right;">${(starter * factor).toFixed(0)}g</td></tr>`;
-                if (acid > 0) productionSheetHtml += `<tr style="border-bottom: 1px solid #eee;"><td style="padding: 6px 0;">🧪 Acidic Liquids/Cocoa</td><td style="padding: 6px 0; text-align: right;">${(acid * factor).toFixed(0)}g</td></tr>`;
+                if (acid > 0) productionSheetHtml += `<tr style="border-bottom: 1px solid #eee;"><td style="padding: 6px 0;">🧪 Acidic Liquids</td><td style="padding: 6px 0; text-align: right;">${(acid * factor).toFixed(0)}g</td></tr>`;
+                if (cocoa > 0) productionSheetHtml += `<tr style="border-bottom: 1px solid #eee;"><td style="padding: 6px 0;">🍫 Cocoa Powder</td><td style="padding: 6px 0; text-align: right;">${(cocoa * factor).toFixed(0)}g</td></tr>`;
                 
                 // Micro ingredients with 1 decimal space precision
                 if (salt > 0) productionSheetHtml += `<tr style="border-bottom: 1px solid #eee; color: #b45309;"><td style="padding: 6px 0;">🧂 Salt</td><td style="padding: 6px 0; text-align: right; font-weight:600;">${(salt * factor).toFixed(1)}g</td></tr>`;
@@ -2331,7 +2339,7 @@ async function openSenlabWithDiagnoser() {
     await loadSenLabData();
     activeLabMixture = [];
     const formula = lastDiagnoserFormula;
-    ensureImportedLabItem(lastDiagnoserTitle.toLowerCase().includes('cake') ? 'cake_flour' : 'all_purpose_flour', 'Imported flour', formula.flour);
+    ensureImportedLabItem('all_purpose_flour', 'Detected flour (all-purpose estimate)', formula.flour);
     ensureImportedLabItem('water', 'Water', formula.water);
     ensureImportedLabItem('whole_milk', 'Whole Milk', formula.milkLiquid);
     ensureImportedLabItem('milk_powder_whole', 'Dry Milk Powder (Whole)', formula.milkPowder);
@@ -2343,7 +2351,8 @@ async function openSenlabWithDiagnoser() {
     ensureImportedLabItem('butter', 'Unsalted Butter', formula.butter);
     ensureImportedLabItem('granulated_sugar', 'Granulated Sugar (Sucrose)', formula.sugar);
     ensureImportedLabItem('eggs', 'Whole Eggs', formula.eggs);
-    ensureImportedLabItem('imported_acid_or_cocoa', 'Acid or cocoa detected by Diagnoser', formula.acid);
+    ensureImportedLabItem('natural_cocoa_powder', 'Natural Cocoa Powder', formula.cocoa);
+    ensureImportedLabItem('imported_acid_or_cocoa', 'Unclassified acidic ingredient', formula.acid);
     calculateLabNutrition();
     const lab = document.getElementById('senlab-app');
     const trigger = document.querySelector('[aria-controls="senlab-app"]');
@@ -2398,12 +2407,16 @@ function addIngredientToLab() {
 
 function calculateLabNutrition() {
     let totals = { calories: 0, fat: 0, protein: 0, carbohydrates: 0, vitamins: new Set() };
+    let totalWeight = 0;
+    let hasUnknownNutrition = false;
     const listContainer = document.getElementById('labMixtureList');
     listContainer.innerHTML = '';
 
     activeLabMixture.forEach(item => {
         const base = senLabDatabase[item.key];
         const factor = item.weight / 100;
+        totalWeight += item.weight;
+        if (base.vitamins?.includes('Not in nutrition database')) hasUnknownNutrition = true;
         
         const itemCal = Math.round(base.calories * factor);
         const itemFat = parseFloat((base.fat * factor).toFixed(1));
@@ -2424,13 +2437,20 @@ function calculateLabNutrition() {
         listContainer.appendChild(li);
     });
 
+    const caloriesPer100g = totalWeight > 0 ? (totals.calories / totalWeight) * 100 : 0;
+    document.getElementById('totalFormulaWeight').textContent = totalWeight.toFixed(1);
     document.getElementById('totalCalories').textContent = totals.calories;
+    document.getElementById('caloriesPer100g').textContent = caloriesPer100g.toFixed(0);
     document.getElementById('totalFats').textContent = totals.fat.toFixed(1);
     document.getElementById('totalProtein').textContent = totals.protein.toFixed(1);
     document.getElementById('totalCarbs').textContent = totals.carbohydrates.toFixed(1);
     
     const vitContainer = document.getElementById('totalVitamins');
     vitContainer.innerHTML = Array.from(totals.vitamins).map(v => `<span class="vit-tag">${v}</span>`).join(' ') || "None";
+    const note = document.getElementById('senlabNutritionNote');
+    if (note) note.textContent = hasUnknownNutrition
+        ? 'Approximate batch totals. One or more imported ingredients lack a nutrition profile, so calories and macros are incomplete until you identify them.'
+        : 'Approximate batch totals using nutrition values per 100g of each ingredient. Calories per 100g are based on the entered formula weight.';
     document.getElementById('clearLabBtn').style.display = activeLabMixture.length > 0 ? 'inline-block' : 'none';
 }
 
