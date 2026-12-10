@@ -1,11 +1,12 @@
 ---
-title: "Welcome to My Table: The First Bite! 🍰"
+title: 'Welcome to My Table: The First Bite! 🍰'
 date: 2026-06-13T03:39:00.000+03:00
+image: ''
+content_type: Journal
 category: Journal
 ---
 
-
-![](/images/1700783885531.jpg)
+![](/images/IMG_7510.jpeg)
 
 Hello world! I’m senpairiks, and I am so incredibly excited to welcome you to my brand-new website.
 
