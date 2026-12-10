@@ -2209,6 +2209,39 @@ function getAiBakingContext() {
     };
 }
 
+function getLocalBakingBrainAnswer(question, context) {
+    const lower = question.toLowerCase();
+    const values = Object.fromEntries(Object.entries(context.diagnoserFormula || {}).map(([key, value]) => [key, parseFloat(value) || 0]));
+    const flour = values.flour;
+    const starterFlour = values.starter * 0.5;
+    const flourBase = flour + starterFlour;
+    const liquidWater = values.water + starterFlour + (values['milk-liquid'] * 0.87) + (values.eggs * 0.75) + (values.acid * 0.9);
+    const hasFormula = flour > 0;
+    const percent = value => flourBase > 0 ? `${((value / flourBase) * 100).toFixed(1)}%` : '0.0%';
+    const hydration = flourBase > 0 ? (liquidWater / flourBase) * 100 : 0;
+    const hasSenlab = context.senlab?.ingredients?.length;
+
+    if ((lower.includes('nutrition') || lower.includes('calorie') || lower.includes('allergen')) && hasSenlab) {
+        const facts = context.senlab;
+        const per100 = facts.per100g;
+        const serving = facts.perServing;
+        return `### SenLab nutrition label\n\nPer 100g: **${per100.calories}**, ${per100.fat} total fat, ${per100.carbohydrates} total carbohydrate, and ${per100.protein} protein.\n\nPer serving: **${serving.calories}** for ${serving.size || 'the selected'}g. Possible allergens: ${facts.allergens || 'none detected by ingredient name'}.`;
+    }
+    if ((lower.includes('scale') || lower.includes('batch')) && hasFormula && Number(readInputValue('sc-scale-target')) > 0) {
+        const target = Number(readInputValue('sc-scale-target'));
+        const factor = target / flour;
+        return `### Local scaling result\n\nYour target is **${target.toFixed(1)}g flour**, so use a scale factor of **${factor.toFixed(2)}×**. Flour becomes ${target.toFixed(1)}g, water ${((values.water || 0) * factor).toFixed(1)}g, liquid milk ${((values['milk-liquid'] || 0) * factor).toFixed(1)}g, eggs ${((values.eggs || 0) * factor).toFixed(1)}g, sugar ${((values.sugar || 0) * factor).toFixed(1)}g, and vanilla essence/extract ${((values.vanilla || 0) * factor).toFixed(1)}g.`;
+    }
+    if ((lower.includes('hydration') || lower.includes('baker') || lower.includes('percentage') || lower.includes('diagnos') || lower.includes('formula')) && hasFormula) {
+        return `### Local formula analysis\n\nWorking hydration is **${hydration.toFixed(1)}%**. Flour base is ${flourBase.toFixed(1)}g. Baker’s percentages include water ${percent(values.water)}, liquid milk ${percent(values['milk-liquid'])}, eggs ${percent(values.eggs)}, butter/oil ${percent(values.butter)}, sugar ${percent(values.sugar)}, yeast ${percent(values.yeast)}, baking powder ${percent(values['baking-powder'])}, cocoa ${percent(values.cocoa)}, and vanilla essence/extract ${percent(values.vanilla)}.\n\nThe full Diagnoser result remains visible below the inputs.`;
+    }
+    if ((lower.includes('dry') || lower.includes('dense') || lower.includes('rise') || lower.includes('leaven')) && hasFormula) {
+        const leavening = values.yeast + values['baking-powder'] + values['baking-soda'];
+        return `### Local troubleshooting\n\nThis formula has **${hydration.toFixed(1)}% working hydration** and **${percent(leavening)} total leavening**. Check flour strength, mixing, proofing or batter aeration, and bake temperature before changing several ingredients at once. The Diagnoser result below contains the specific warning for this formula.`;
+    }
+    return null;
+}
+
 function getLocalBakingFallback(question, context) {
     const lower = question.toLowerCase();
     const formula = context.diagnoserFormula || {};
@@ -2276,11 +2309,16 @@ async function sendChatMessage(retryText = null) {
     }
     scrollToBottom();
     const lowerInput = messageText.toLowerCase();
+    const context = getAiBakingContext();
     let responseHTML = '';
     let isError = false;
     const greetings = ['hi', 'hello', 'hey'];
     if (greetings.includes(lowerInput)) responseHTML = marked.parse("Hello there, Chef Erick! What are we baking from scratch today?");
     else if (lowerInput.includes('help') && messageText.split(' ').length < 3) responseHTML = marked.parse('I am here to help! You can ask me about scaling, dough consistency, or any specific baking technique.');
+    else {
+        const localAnswer = getLocalBakingBrainAnswer(messageText, context);
+        if (localAnswer) responseHTML = marked.parse(localAnswer);
+    }
     if (!responseHTML) {
         const loadingId = `loading-${Date.now()}`;
         const loadingDiv = document.createElement('div');
@@ -2289,7 +2327,6 @@ async function sendChatMessage(retryText = null) {
         loadingDiv.innerHTML = `<img src="images/erick-pic-.jpg" alt="Erick" class="msg-bot-avatar"><div class="chat-loading-text"><i class="fa-solid fa-cookie-bite fa-spin"></i><em>Checking the recipe books...</em></div>`;
         body.appendChild(loadingDiv);
         scrollToBottom();
-        const context = getAiBakingContext();
         try {
             const answer = await requestSousChefAnswer(messageText, context);
             responseHTML = marked.parse(answer);
