@@ -681,6 +681,7 @@
 
                     <label for="labServings">Servings / people:</label>
                     <input type="number" id="labServings" value="1" min="1" step="1" oninput="calculateLabNutrition()">
+                    <small style="display:block; margin-top:4px; color:#765b4c;">Saved in this browser until you clear the formula.</small>
 
                     <button type="button" class="lab-btn" onclick="addIngredientToLab()">
                         <i class="fa-solid fa-plus"></i> Synthesize Mixture
@@ -1044,6 +1045,7 @@
         });
         document.addEventListener('DOMContentLoaded', () => {
             if (location.hash.startsWith('#glossary-')) openGlossary();
+            restoreDiagnoserState();
         });
         
         // Sidebar Logic
@@ -1082,16 +1084,46 @@
             setTimeout(() => { document.body.classList.remove('printing-sencal'); }, 500);
         }
 
+        const DIAGNOSER_STORAGE_KEY = 'bakesBySenDiagnoserState';
+        const DIAGNOSER_FIELD_IDS = ['sc-target', 'sc-scale-target', 'sc-flour', 'sc-water', 'sc-milk-liquid', 'sc-milk-powder', 'sc-salt', 'sc-yeast', 'sc-starter', 'sc-baking-powder', 'sc-baking-soda', 'sc-acid', 'sc-cocoa', 'sc-butter', 'sc-sugar', 'sc-eggs', 'ddt-target', 'ddt-room', 'ddt-flour', 'ddt-friction'];
+
+        function saveDiagnoserState() {
+            try {
+                const fields = Object.fromEntries(DIAGNOSER_FIELD_IDS.map(id => [id, document.getElementById(id)?.value || '']));
+                localStorage.setItem(DIAGNOSER_STORAGE_KEY, JSON.stringify({ fields, symptom: document.getElementById('sc-symptom')?.value || 'none' }));
+            } catch (error) {
+                console.warn('Could not save Diagnoser state:', error);
+            }
+        }
+
+        function restoreDiagnoserState() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(DIAGNOSER_STORAGE_KEY) || 'null');
+                if (!saved?.fields) return;
+                DIAGNOSER_FIELD_IDS.forEach(id => {
+                    const input = document.getElementById(id);
+                    if (input && saved.fields[id] !== undefined) input.value = saved.fields[id];
+                });
+                const symptom = document.getElementById('sc-symptom');
+                if (symptom && saved.symptom) symptom.value = saved.symptom;
+                runSencal();
+                calculateDDT();
+            } catch (error) {
+                console.warn('Could not restore Diagnoser state:', error);
+            }
+        }
+
         function setDiagnoserInput(id, value) {
             const input = document.getElementById(id);
             if (input) input.value = value > 0 ? Math.round(value * 10) / 10 : '';
         }
 
         function clearDiagnoserFormula() {
-            ['sc-target', 'sc-scale-target', 'sc-flour', 'sc-water', 'sc-milk-liquid', 'sc-milk-powder', 'sc-salt', 'sc-yeast', 'sc-starter', 'sc-baking-powder', 'sc-baking-soda', 'sc-acid', 'sc-cocoa', 'sc-butter', 'sc-sugar', 'sc-eggs'].forEach(id => setDiagnoserInput(id, 0));
+            DIAGNOSER_FIELD_IDS.forEach(id => setDiagnoserInput(id, 0));
             document.getElementById('sc-symptom').value = 'none';
             document.getElementById('baseline-comparison').style.display = 'none';
             document.getElementById('sencal-output').style.display = 'none';
+            saveDiagnoserState();
         }
 
         function analyzeRecipeInDiagnoser(recipeId, componentIndex = 'all') {
@@ -1293,6 +1325,7 @@
         // ==========================================
         
         function runSencal() {
+            saveDiagnoserState();
             const target = document.getElementById('sc-target').value.toLowerCase().trim();
             const flour = parseFloat(document.getElementById('sc-flour').value) || 0;
             const water = parseFloat(document.getElementById('sc-water').value) || 0;
@@ -1577,6 +1610,7 @@
         // DESIRED DOUGH TEMPERATURE (DDT) ENGINE
         // ==========================================
         function calculateDDT() {
+            saveDiagnoserState();
             const target = parseFloat(document.getElementById('ddt-target').value) || 0;
             const room = parseFloat(document.getElementById('ddt-room').value) || 0;
             const flour = parseFloat(document.getElementById('ddt-flour').value) || 0;
@@ -2260,6 +2294,8 @@ async function sendChatMessage(retryText = null) {
       // ==========================================
 let senLabDatabase = {}; 
 let activeLabMixture = [];
+const SENLAB_STORAGE_KEY = 'bakesBySenSenlabState';
+let hasRestoredSenlabState = false;
 let lastDiagnoserFormula = null;
 let lastDiagnoserTitle = '';
 let lastDiagnoserEggCount = 0;
@@ -2276,6 +2312,7 @@ async function loadSenLabData() {
             if (!response.ok) throw new Error("Could not find senlab-data.json");
             senLabDatabase = await response.json();
             populateIngredientDropdown(); // Build the menu after data arrives
+            restoreSenlabState();
         } catch (error) {
             console.error("Lab Error:", error);
             document.getElementById('subNotesDisplay').innerHTML = '<p style="color:red;">Error loading database. Check your JSON file.</p>';
@@ -2284,6 +2321,35 @@ async function loadSenLabData() {
 }
 
 // 2. Populate Engine: Fills the dropdown menu automatically
+function saveSenlabState() {
+    try {
+        const servings = document.getElementById('labServings')?.value || '1';
+        localStorage.setItem(SENLAB_STORAGE_KEY, JSON.stringify({ mixture: activeLabMixture, servings }));
+    } catch (error) {
+        console.warn('Could not save SenLab state:', error);
+    }
+}
+
+function restoreSenlabState() {
+    if (hasRestoredSenlabState) return;
+    hasRestoredSenlabState = true;
+    try {
+        const saved = JSON.parse(localStorage.getItem(SENLAB_STORAGE_KEY) || 'null');
+        if (!saved) return;
+        const validItems = Array.isArray(saved.mixture) ? saved.mixture.filter(item => senLabDatabase[item.key] && Number(item.weight) > 0).map(item => ({ key: item.key, name: senLabDatabase[item.key].name, weight: Number(item.weight) })) : [];
+        activeLabMixture = validItems;
+        const servings = document.getElementById('labServings');
+        if (servings && Number(saved.servings) >= 1) servings.value = saved.servings;
+        calculateLabNutrition();
+        if (validItems.length) {
+            const status = document.getElementById('senlabImportStatus');
+            if (status) status.textContent = 'Your saved SenLab formula was restored on this browser.';
+        }
+    } catch (error) {
+        console.warn('Could not restore SenLab state:', error);
+    }
+}
+
 function populateIngredientDropdown() {
     const dropdown = document.getElementById('labIngredient');
     dropdown.innerHTML = ''; // Empty the list
@@ -2549,6 +2615,7 @@ function calculateLabNutrition() {
     if (formulaNotesDisplay) formulaNotesDisplay.textContent = formulaNotes.length ? formulaNotes.join(' ') : 'No additional formula notes from the current mixture.';
     window.senlabNutritionCopyText = `Nutrition facts (estimated)\nPer 100g: ${caloriesPer100g.toFixed(0)} kcal | Total fat ${((totalWeight > 0 ? totals.fat / totalWeight * 100 : 0)).toFixed(1)}g | Total carbohydrate ${((totalWeight > 0 ? totals.carbohydrates / totalWeight * 100 : 0)).toFixed(1)}g | Protein ${((totalWeight > 0 ? totals.protein / totalWeight * 100 : 0)).toFixed(1)}g\nPer serving (${servingSize.toFixed(1)}g; ${servings.toFixed(0)} servings): ${caloriesPerServing.toFixed(0)} kcal | Total fat ${fatPerServing.toFixed(1)}g | Total carbohydrate ${carbsPerServing.toFixed(1)}g | Protein ${proteinPerServing.toFixed(1)}g\nPossible allergens: ${allergenSet.size ? Array.from(allergenSet).join(', ') : 'None detected from ingredient names'}\nNote: Verify package labels and cross-contact statements. Saturated fat, sugars, fiber, and sodium are not tracked in this version.`;
     document.getElementById('clearLabBtn').style.display = activeLabMixture.length > 0 ? 'inline-block' : 'none';
+    saveSenlabState();
 }
 
 async function copySenlabNutritionFacts() {
@@ -2575,6 +2642,7 @@ async function copySenlabNutritionFacts() {
 
 function clearLab() {
     activeLabMixture = [];
+    localStorage.removeItem(SENLAB_STORAGE_KEY);
     const status = document.getElementById('senlabImportStatus');
     if (status) status.textContent = 'Lab cleared. Import a detected formula from Diagnoser or add ingredients manually.';
     calculateLabNutrition();
