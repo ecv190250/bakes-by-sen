@@ -1,5 +1,5 @@
 ---
-title: Traditional Philippine panaderia-style pandesal
+title: Traditional Philippine panaderia-style pandesal Bread
 date: 2026-12-11T00:22:00
 image: /images/Gemini_Generated_Image_y6t98py6t98py6t9.jpeg
 ---
