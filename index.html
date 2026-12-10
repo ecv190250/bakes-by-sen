@@ -464,14 +464,16 @@
         .senlab-label-section strong { color: var(--dark); }
         .senlab-label-section p { margin: 4px 0 0; color: #765b4c; }
         .nutrition-label-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
-        .nutrition-label-card { padding: 10px; border: 2px solid var(--dark); background: #fff; color: var(--dark); }
-        .nutrition-label-card h4 { margin: 0; font-size: 1rem; letter-spacing: 0.02em; }
+        .nutrition-label-card { padding: 12px; border: 3px solid var(--dark); background: #fff; color: var(--dark); box-shadow: 2px 2px 0 var(--dark); }
+        .nutrition-label-card h4 { margin: 0; font-size: 1.15rem; letter-spacing: 0.02em; text-transform: uppercase; }
         .nutrition-label-card p { margin: 3px 0 6px; color: #765b4c; font-size: 0.72rem; }
         .nutrition-label-row { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-top: 1px solid #342019; font-size: 0.78rem; }
         .nutrition-label-row strong { font-weight: 700; }
         .nutrition-label-row.major { border-top-width: 4px; font-size: 0.9rem; }
         .nutrition-label-row.sub { padding-left: 10px; font-size: 0.72rem; }
         .nutrition-label-muted { color: #765b4c; font-size: 0.68rem; }
+        .nutrition-details { margin-top: 12px; border-top: 1px dashed rgba(140,106,81,0.35); padding-top: 8px; }
+        .nutrition-details summary { cursor: pointer; color: #9a4d18; font-size: 0.8rem; font-weight: 600; }
         .nutrition-copy-btn { width: 100%; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--primary); border-radius: 7px; background: #fffaf3; color: #9a4d18; cursor: pointer; font: 600 0.78rem 'Poppins', sans-serif; }
         .nutrition-copy-btn:hover { background: var(--primary); color: white; }
         @media (max-width: 600px) { .nutrition-label-grid { grid-template-columns: 1fr; } }
@@ -699,9 +701,8 @@
                 </div>
 
                 <div class="nutrition-facts-box">
-                    <h3><i class="fa-solid fa-chart-pie"></i> Combined Nutrition Profile</h3>
-                    <p id="senlabNutritionNote" style="margin:0 0 10px; color:#765b4c; font-size:0.78rem; line-height:1.45;">Approximate values per 100g of each ingredient. Totals depend on the weights entered.</p>
-                    <div class="nutri-stat"><span>Formula Weight:</span> <strong id="totalFormulaWeight">0</strong> g</div>
+                    <h3><i class="fa-solid fa-tag"></i> Nutrition Facts</h3>
+                    <p id="senlabNutritionNote" style="margin:0 0 10px; color:#765b4c; font-size:0.78rem; line-height:1.45;">Estimated from the entered ingredients. Use the per 100g card for comparison and the per serving card for portion planning.</p>
                     <div class="nutrition-label-grid">
                         <section class="nutrition-label-card" aria-labelledby="nutrition100Heading">
                             <h4 id="nutrition100Heading">Nutrition facts</h4>
@@ -729,7 +730,10 @@
                         </section>
                     </div>
                     <button type="button" class="nutrition-copy-btn" onclick="copySenlabNutritionFacts()"><i class="fa-solid fa-copy" aria-hidden="true"></i> Copy nutrition facts</button>
-                    <div class="nutri-stat"><span>Total Calories:</span> <strong id="totalCalories">0</strong> kcal</div>
+                    <details class="nutrition-details">
+                        <summary>Show calculation details</summary>
+                        <div class="nutri-stat"><span>Formula Weight:</span> <strong id="totalFormulaWeight">0</strong> g</div>
+                        <div class="nutri-stat"><span>Total Calories:</span> <strong id="totalCalories">0</strong> kcal</div>
                     <div class="nutri-stat"><span>Calories per 100g:</span> <strong id="caloriesPer100g">0</strong> kcal</div>
                     <div class="nutri-stat"><span>Total Fats:</span> <strong id="totalFats">0</strong>g</div>
                     <div class="nutri-stat"><span>Total Protein:</span> <strong id="totalProtein">0</strong>g</div>
@@ -740,6 +744,7 @@
                         <div class="nutri-stat"><span>Calories:</span> <strong id="servingCalories">0</strong> kcal</div>
                         <div class="nutri-stat"><span>Fat / Protein / Carbs:</span> <strong id="servingMacros">0g / 0g / 0g</strong></div>
                     </div>
+                    </details>
                     <div class="senlab-label-section"><strong>Allergens to review</strong><p id="senlabAllergens">Add ingredients to detect common allergens.</p></div>
                     <div class="senlab-label-section"><strong>Formula notes</strong><p id="senlabFormulaNotes">Add ingredients for practical suggestions.</p></div>
                 </div>
