@@ -460,6 +460,9 @@
         .item-nutri-summary { color: #777; font-size: 0.8rem; }
         .nutri-stat { display: flex; justify-content: space-between; margin-bottom: 10px; padding-bottom: 5px; border-bottom: 1px dashed #eee; font-size: 0.95rem; }
         .vit-tag { display: inline-block; background: #eef5fe; color: #3a8ee6; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; margin-top: 4px; border: 1px solid #d9ecff; }
+        .senlab-label-section { margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(140,106,81,0.28); font-size: 0.82rem; line-height: 1.5; }
+        .senlab-label-section strong { color: var(--dark); }
+        .senlab-label-section p { margin: 4px 0 0; color: #765b4c; }
         #clearLabBtn { margin-top: 10px; font-size: 0.8rem; padding: 4px 10px; border-radius: 4px; border: 1px solid #ccc; cursor: pointer; background: white; }
         #clearLabBtn:hover { background: #fff0f0; border-color: #f5c6cb; color: #721c24; }
         
@@ -664,6 +667,9 @@
                     <label for="labWeight">Weight (grams):</label>
                     <input type="number" id="labWeight" value="100" min="1">
 
+                    <label for="labServings">Servings / people:</label>
+                    <input type="number" id="labServings" value="1" min="1" step="1" oninput="calculateLabNutrition()">
+
                     <button type="button" class="lab-btn" onclick="addIngredientToLab()">
                         <i class="fa-solid fa-plus"></i> Synthesize Mixture
                     </button>
@@ -689,6 +695,13 @@
                     <div class="nutri-stat"><span>Total Protein:</span> <strong id="totalProtein">0</strong>g</div>
                     <div class="nutri-stat"><span>Total Carbohydrates:</span> <strong id="totalCarbs">0</strong>g</div>
                     <div class="nutri-stat"><span>Key Vitamins/Minerals:</span> <span id="totalVitamins" class="vitamin-tags">None</span></div>
+                    <div id="senlabPerServing" style="margin-top:12px; padding-top:10px; border-top:1px dashed rgba(140,106,81,0.28);">
+                        <strong>Per serving</strong>
+                        <div class="nutri-stat"><span>Calories:</span> <strong id="servingCalories">0</strong> kcal</div>
+                        <div class="nutri-stat"><span>Fat / Protein / Carbs:</span> <strong id="servingMacros">0g / 0g / 0g</strong></div>
+                    </div>
+                    <div class="senlab-label-section"><strong>Allergens to review</strong><p id="senlabAllergens">Add ingredients to detect common allergens.</p></div>
+                    <div class="senlab-label-section"><strong>Formula notes</strong><p id="senlabFormulaNotes">Add ingredients for practical suggestions.</p></div>
                 </div>
             </div>
             
@@ -2409,6 +2422,12 @@ function calculateLabNutrition() {
     let totals = { calories: 0, fat: 0, protein: 0, carbohydrates: 0, vitamins: new Set() };
     let totalWeight = 0;
     let hasUnknownNutrition = false;
+    const allergenSet = new Set();
+    const formulaNotes = [];
+    let sugarWeight = 0;
+    let cocoaWeight = 0;
+    let hasBakingSoda = false;
+    let hasAcidicIngredient = false;
     const listContainer = document.getElementById('labMixtureList');
     listContainer.innerHTML = '';
 
@@ -2417,6 +2436,16 @@ function calculateLabNutrition() {
         const factor = item.weight / 100;
         totalWeight += item.weight;
         if (base.vitamins?.includes('Not in nutrition database')) hasUnknownNutrition = true;
+        const ingredient = `${item.key} ${item.name}`.toLowerCase();
+        if (/flour|rye|wheat|gluten|semolina|spelt|barley/.test(ingredient)) allergenSet.add('Wheat / gluten');
+        if (/milk|butter|buttermilk|cream|cheese|yogurt|dairy|whey/.test(ingredient)) allergenSet.add('Milk / dairy');
+        if (/egg/.test(ingredient)) allergenSet.add('Egg');
+        if (/soy|lecithin/.test(ingredient)) allergenSet.add('Soy');
+        if (/almond|hazelnut|walnut|cashew|pistachio|pecan/.test(ingredient)) allergenSet.add('Tree nuts');
+        if (/sugar|honey|molasses|glucose/.test(ingredient)) sugarWeight += item.weight;
+        if (/cocoa|chocolate/.test(ingredient)) cocoaWeight += item.weight;
+        if (/baking_soda|baking soda/.test(ingredient)) hasBakingSoda = true;
+        if (/buttermilk|yogurt|sour_cream|sour cream|lemon|vinegar|natural_cocoa|cocoa/.test(ingredient)) hasAcidicIngredient = true;
         
         const itemCal = Math.round(base.calories * factor);
         const itemFat = parseFloat((base.fat * factor).toFixed(1));
@@ -2437,10 +2466,17 @@ function calculateLabNutrition() {
         listContainer.appendChild(li);
     });
 
+    const servings = Math.max(1, parseFloat(document.getElementById('labServings')?.value) || 1);
     const caloriesPer100g = totalWeight > 0 ? (totals.calories / totalWeight) * 100 : 0;
+    const caloriesPerServing = totals.calories / servings;
+    const fatPerServing = totals.fat / servings;
+    const proteinPerServing = totals.protein / servings;
+    const carbsPerServing = totals.carbohydrates / servings;
     document.getElementById('totalFormulaWeight').textContent = totalWeight.toFixed(1);
     document.getElementById('totalCalories').textContent = totals.calories;
     document.getElementById('caloriesPer100g').textContent = caloriesPer100g.toFixed(0);
+    document.getElementById('servingCalories').textContent = caloriesPerServing.toFixed(0);
+    document.getElementById('servingMacros').textContent = `${fatPerServing.toFixed(1)}g / ${proteinPerServing.toFixed(1)}g / ${carbsPerServing.toFixed(1)}g`;
     document.getElementById('totalFats').textContent = totals.fat.toFixed(1);
     document.getElementById('totalProtein').textContent = totals.protein.toFixed(1);
     document.getElementById('totalCarbs').textContent = totals.carbohydrates.toFixed(1);
@@ -2451,6 +2487,16 @@ function calculateLabNutrition() {
     if (note) note.textContent = hasUnknownNutrition
         ? 'Approximate batch totals. One or more imported ingredients lack a nutrition profile, so calories and macros are incomplete until you identify them.'
         : 'Approximate batch totals using nutrition values per 100g of each ingredient. Calories per 100g are based on the entered formula weight.';
+    const allergenDisplay = document.getElementById('senlabAllergens');
+    if (allergenDisplay) allergenDisplay.textContent = allergenSet.size
+        ? `${Array.from(allergenSet).join(', ')}. Verify every package label and cross-contact statement before serving.`
+        : 'No common allergens detected from the ingredient names. Verify package labels and cross-contact statements.';
+    if (sugarWeight > 0 && totalWeight > 0 && sugarWeight / totalWeight >= 0.15) formulaNotes.push('Sugar is at least 15% of the formula weight. Consider portion size and sweetness when serving.');
+    if (cocoaWeight > 0) formulaNotes.push('Cocoa or chocolate is present. Check the package for milk, soy, caffeine, and cross-contact statements.');
+    if (hasBakingSoda && !hasAcidicIngredient) formulaNotes.push('Baking soda is present without a detected acidic ingredient. Check the recipe before baking.');
+    if (totalWeight > 0 && servings > 1) formulaNotes.push(`Per-serving values use ${servings} equal portions from ${totalWeight.toFixed(0)}g of formula.`);
+    const formulaNotesDisplay = document.getElementById('senlabFormulaNotes');
+    if (formulaNotesDisplay) formulaNotesDisplay.textContent = formulaNotes.length ? formulaNotes.join(' ') : 'No additional formula notes from the current mixture.';
     document.getElementById('clearLabBtn').style.display = activeLabMixture.length > 0 ? 'inline-block' : 'none';
 }
 
