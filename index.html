@@ -1761,7 +1761,7 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         });
 
-        const recipeCacheKey = 'sen_bakes_cache_v6';
+        const recipeCacheKey = 'sen_bakes_cache_v7';
         const recipeCacheTtlMs = 5 * 60 * 1000;
 
         async function fetchMyFoodPosts() {
@@ -1776,11 +1776,13 @@
                     allPosts = cachedPayload.posts;
                     allPosts.forEach(p => p.date = new Date(p.date));
                 } else {
-                    const response = await fetch(`https://api.github.com/repos/ecv190250/bakes-by-sen/contents/blog`);
-                    const files = await response.json();
-                    for (const file of files.filter(f => f.name.endsWith('.md'))) {
-                        const postRes = await fetch(file.download_url);
-                        const text = await postRes.text();
+                    const response = await fetch('/blog-posts.json', { cache: 'no-cache' });
+                    if (!response.ok) throw new Error(`Recipe data request failed with HTTP ${response.status}`);
+                    const recipeData = await response.json();
+                    if (!recipeData || !Array.isArray(recipeData.posts)) throw new Error('Recipe data file has an invalid format');
+                    for (const file of recipeData.posts) {
+                        if (!file || typeof file.content !== 'string') continue;
+                        const text = file.content;
                         const parts = text.split('---');
                         if (parts.length >= 3) {
                             const meta = parts[1];
