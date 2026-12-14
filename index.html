@@ -661,6 +661,16 @@
 
             <div class="lab-workbench">
                 <div class="lab-inputs">
+                    <label for="labBakingContext">What are you baking?</label>
+                    <select id="labBakingContext" onchange="updateSubNotes(); saveSenlabState()">
+                        <option value="general">Choose a baking type for tailored guidance</option>
+                        <option value="bread">Yeast bread / rolls</option>
+                        <option value="cake">Cake / cupcakes</option>
+                        <option value="cookies">Cookies</option>
+                        <option value="pastry">Pastry / pie / tart</option>
+                        <option value="quickbread">Quick bread / muffins</option>
+                    </select>
+
                     <label for="labIngredient">Select Ingredient:</label>
                     <select id="labIngredient" onchange="updateSubNotes()"></select>
 
@@ -2542,7 +2552,8 @@ function saveSenlabState() {
         const servings = document.getElementById('labServings')?.value || '1';
         const finishedWeight = document.getElementById('labFinishedWeight')?.value || '';
         const bakersNotes = document.getElementById('labBakersNotes')?.value || '';
-        localStorage.setItem(SENLAB_STORAGE_KEY, JSON.stringify({ mixture: activeLabMixture, servings, finishedWeight, bakersNotes }));
+        const bakingContext = document.getElementById('labBakingContext')?.value || 'general';
+        localStorage.setItem(SENLAB_STORAGE_KEY, JSON.stringify({ mixture: activeLabMixture, servings, finishedWeight, bakersNotes, bakingContext }));
     } catch (error) {
         console.warn('Could not save SenLab state:', error);
     }
@@ -2562,6 +2573,9 @@ function restoreSenlabState() {
         if (finishedWeight && Number(saved.finishedWeight) > 0) finishedWeight.value = saved.finishedWeight;
         const bakersNotes = document.getElementById('labBakersNotes');
         if (bakersNotes && typeof saved.bakersNotes === 'string') bakersNotes.value = saved.bakersNotes;
+        const bakingContext = document.getElementById('labBakingContext');
+        if (bakingContext && ['general', 'bread', 'cake', 'cookies', 'pastry', 'quickbread'].includes(saved.bakingContext)) bakingContext.value = saved.bakingContext;
+        updateSubNotes();
         calculateLabNutrition();
         if (validItems.length) {
             const status = document.getElementById('senlabImportStatus');
@@ -2602,31 +2616,68 @@ async function toggleSenlab() {
 }
 
 // 4. Update Engine: Shows Functional Role & Substitutions
+function getSenlabSubstitution(ingKey, itemData) {
+    const context = document.getElementById('labBakingContext')?.value || 'general';
+    if (ingKey === 'all_purpose_flour') {
+        const guidance = {
+            general: { altName: 'Choose a baking type first', ratio: 'No universal 1:1 replacement', effect: 'All-purpose flour is already suitable for many recipes. A good replacement depends on the bake; choose a type above. Bread flour is not a default substitute for cakes or tender bakes.', canApply: false },
+            bread: { altName: 'Bread Flour', ratio: '1:1 by weight', effect: 'A practical swap for yeast bread. Bread flour has more protein, so the dough may feel firmer and the loaf chewier; adjust water only if the dough needs it.', canApply: true },
+            cake: { altName: 'Cake Flour', ratio: '1:1 by weight', effect: 'Cake flour can make many cakes more tender. It is not identical to all-purpose flour, so expect a softer crumb; avoid bread flour for delicate cakes.', canApply: true },
+            cookies: { altName: 'Bread Flour', ratio: '1:1 by weight (optional)', effect: 'Use this only if you want a chewier, thicker cookie. It is not a neutral swap and may be wrong for thin or crisp cookies.', canApply: true },
+            pastry: { altName: 'Pastry Flour', ratio: '1:1 by weight', effect: 'Pastry flour is a reasonable choice for tender pie crusts and similar pastry. Handle the dough gently; avoid bread flour when flakiness is the goal.', canApply: true },
+            quickbread: { altName: 'Cake Flour', ratio: '1:1 by weight', effect: 'Cake flour can produce a softer quick-bread or muffin crumb. Avoid bread flour, which can make these batters tougher.', canApply: true }
+        };
+        return guidance[context] || guidance.general;
+    }
+    if (ingKey === 'bread_flour') {
+        if (context === 'bread') return { altName: 'Whole Wheat Flour', ratio: 'Partial replacement only: about 10–25% of the flour by weight', effect: 'For a whole-grain bread, replace only part of the bread flour at first. Whole wheat absorbs more water and can make the loaf denser; adjust hydration gradually. This is guidance, not a one-click 1:1 formula change.', canApply: false };
+        return { altName: 'Choose a bread context', ratio: 'No universal direct replacement', effect: 'Whole wheat flour is not a like-for-like replacement for bread flour in every bake. In yeast bread, it is usually safer to start with a partial replacement and adjust hydration.', canApply: false };
+    }
+    if (ingKey === 'whole_wheat_flour') {
+        if (context === 'bread') return { altName: 'All-Purpose Flour', ratio: '1:1 by weight', effect: 'All-purpose flour can replace whole wheat flour by weight for a lighter, less hearty loaf, but the result loses whole-grain flavor and fiber. Adjust water to the dough feel.', canApply: true };
+        return { altName: 'Choose a baking context', ratio: 'No universal 1:1 replacement', effect: 'Whole wheat flour changes flavor, water absorption, and texture. Choose the bake type before replacing it; a full swap can noticeably change cakes and pastry.', canApply: false };
+    }
+    return itemData.substitution || null;
+}
+
 function updateSubNotes() {
     const ingKey = document.getElementById('labIngredient').value;
     const itemData = senLabDatabase[ingKey];
     const displayBox = document.getElementById('subNotesDisplay');
     
     if (itemData) {
-        const sub = itemData.substitution;
+        const sub = getSenlabSubstitution(ingKey, itemData);
+        if (!sub) return;
+        const hasNumericRatio = /\d+(?:\.\d+)?\s*:\s*\d+(?:\.\d+)?/.test(String(sub.ratio));
+        const canApply = sub.canApply !== false && hasNumericRatio;
         displayBox.innerHTML = `
             <h4><i class="fa-solid fa-microscope"></i> Baking Science: ${itemData.name}</h4>
             <p style="margin-bottom: 10px; font-size: 0.95rem; color: #444;"><strong>Functional Role:</strong> ${itemData.functional_role}</p>
             <hr style="border: 0; border-top: 1px dotted #ccc; margin: 12px 0;">
             <h4><i class="fa-solid fa-vial-circle-check"></i> Substitution Blueprint</h4>
-            <p><strong>If out of stock:</strong> Use <u>${sub.altName}</u> (${sub.ratio}).</p>
+            <p><strong>Recommendation:</strong> <u>${sub.altName}</u> (${sub.ratio}).</p>
             <p class="effect-text"><strong>Effect:</strong> ${sub.effect}</p>
-            <button type="button" class="senlab-sub-btn" onclick="applySelectedSubstitution()"><i class="fa-solid fa-arrows-rotate"></i> Apply this substitution</button>
+            ${canApply ? '<button type="button" class="senlab-sub-btn" onclick="applySelectedSubstitution()"><i class="fa-solid fa-arrows-rotate"></i> Apply this substitution</button>' : '<p><em>Guidance only — no automatic formula change for this suggestion.</em></p>'}
             <div id="senlabSubstitutionResult" class="senlab-substitution-result" hidden></div>
         `;
     }
+}
+
+function inferSenlabBakingContext(title) {
+    const text = String(title || '').toLowerCase();
+    if (/quick[ -]?bread|banana bread|zucchini bread|muffin/.test(text)) return 'quickbread';
+    if (/cake|cupcake|genoise|sponge/.test(text)) return 'cake';
+    if (/cookie|biscuit|brownie/.test(text)) return 'cookies';
+    if (/pastry|pie|tart|croissant|danish|scone/.test(text)) return 'pastry';
+    if (/\b(bread|loaf|rolls?|buns?|bagels?|brioche|focaccia|pandesal|pizza)\b/.test(text)) return 'bread';
+    return 'general';
 }
 
 function resolveLabIngredientKey(label) {
     const normalized = label.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     const aliases = {
         'instant yeast': 'active_dry_yeast',
-        'whole wheat flour': 'bread_flour',
+        'whole wheat flour': 'whole_wheat_flour',
         'bread flour partial replacement': 'bread_flour',
         'neutral oil canola grapeseed': 'olive_oil',
         'coconut oil': 'olive_oil',
@@ -2702,7 +2753,9 @@ async function openSenlabWithDiagnoser() {
         return;
     }
     activeLabMixture = [];
-    const flourKey = lastDiagnoserTitle.toLowerCase().includes('cake') ? 'cake_flour' : 'all_purpose_flour';
+    const flourKey = /cake|cupcake|genoise|sponge/i.test(formulaTitle) ? 'cake_flour' : 'all_purpose_flour';
+    const bakingContext = document.getElementById('labBakingContext');
+    if (bakingContext) bakingContext.value = inferSenlabBakingContext(formulaTitle);
     ensureImportedLabItem(flourKey, 'Imported flour', formula.flour);
     ensureImportedLabItem('water', 'Water', formula.water);
     ensureImportedLabItem('whole_milk', 'Whole Milk', formula.milkLiquid);
@@ -2718,12 +2771,19 @@ async function openSenlabWithDiagnoser() {
     ensureImportedLabItem('natural_cocoa_powder', 'Natural Cocoa Powder', formula.cocoa);
     ensureImportedLabItem('imported_acid_or_cocoa', 'Unclassified acidic ingredient', formula.acid);
     ensureImportedLabItem('vanilla_extract', 'Vanilla Essence / Extract', formula.vanilla);
+    const ingredientSelector = document.getElementById('labIngredient');
+    if (ingredientSelector) ingredientSelector.value = flourKey;
+    const flourWeightInput = document.getElementById('labWeight');
+    if (flourWeightInput && formula.flour > 0) flourWeightInput.value = formula.flour;
     calculateLabNutrition();
+    updateSubNotes();
+    saveSenlabState();
     const lab = document.getElementById('senlab-app');
     const trigger = document.querySelector('[aria-controls="senlab-app"]');
     lab.style.display = 'block';
     trigger.setAttribute('aria-expanded', 'true');
-    document.getElementById('senlabImportStatus').textContent = `Imported formula from ${formulaTitle}. Review weights and apply a substitution below.`;
+    const contextLabels = { general: 'not detected', bread: 'yeast bread / rolls', cake: 'cake / cupcakes', cookies: 'cookies', pastry: 'pastry / pie / tart', quickbread: 'quick bread / muffins' };
+    document.getElementById('senlabImportStatus').textContent = `Imported formula from ${formulaTitle}. Baking type detected: ${contextLabels[bakingContext?.value || 'general']}. Change it above if needed, then review the weights.`;
     lab.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -2732,10 +2792,16 @@ function applySelectedSubstitution() {
     const itemData = senLabDatabase[ingKey];
     const result = document.getElementById('senlabSubstitutionResult');
     if (!itemData || !itemData.substitution || !result) return;
-    const sub = itemData.substitution;
+    const sub = getSenlabSubstitution(ingKey, itemData);
+    if (!sub) return;
     const currentWeight = parseFloat(document.getElementById('labWeight').value) || 0;
     const replacementKey = resolveLabIngredientKey(sub.altName);
     const ratioMatch = String(sub.ratio).match(/(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)/);
+    if (sub.canApply === false || !ratioMatch) {
+        result.hidden = false;
+        result.innerHTML = `<strong>Manual guidance only:</strong> ${sub.altName} — ${sub.ratio}. ${sub.effect}`;
+        return;
+    }
     const multiplier = ratioMatch ? parseFloat(ratioMatch[2]) / parseFloat(ratioMatch[1]) : 1;
     const replacementWeight = currentWeight * multiplier;
     if (replacementKey && currentWeight > 0) {
