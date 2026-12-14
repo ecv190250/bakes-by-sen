@@ -1,7 +1,9 @@
 ---
 title: Ultra-Soft Tangzhong Cinnamon Rolls with Cinnamon Cream Cheese Frosting
 date: 2026-12-11T00:06:00
-image: /images/Gemini_Generated_Image_kiz50ekiz50ekiz5 (1).jpeg
+image: /images/IMG_8874.png
+content_type: Recipe
+category: ''
 ---
 
 If you love bakery-style cinnamon rolls that stay pillowy-soft for days, this recipe brings together three game-changing techniques: a **tangzhong** milk-and-flour starter for unmatched moisture, an **overnight cold fermentation** for deep flavor, and a **warm heavy cream pour** right before baking for that gooey, melt-in-your-mouth center.
