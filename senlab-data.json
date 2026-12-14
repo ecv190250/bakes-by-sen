@@ -11,13 +11,36 @@
     ],
     "functional_role": "Provides primary structural framework via a strong gluten network.",
     "substitution": {
-      "altName": "Whole Wheat Flour",
-      "ratio": "1:1 by weight",
-      "effect": "Increases water absorption significantly. Expect a denser crumb profile, shorter gluten strands, and a nuttier flavor. Increase hydration by 5-10% to compensate."
+      "altName": "Whole Wheat Flour (partial replacement)",
+      "ratio": "No universal 1:1 swap; start with 10–25% in yeast bread",
+      "effect": "Whole wheat absorbs more water and can make the loaf denser. Increase the proportion gradually and adjust hydration by dough feel."
     },
     "saturated_fat": 0.2,
     "sugars": 0.4,
     "fiber": 2.7,
+    "sodium": 2,
+    "nutrition_basis": "Generic reference estimate per 100g; check the package label for branded ingredients."
+  },
+  "whole_wheat_flour": {
+    "name": "Whole Wheat Flour",
+    "calories": 340,
+    "fat": 2.5,
+    "protein": 13.2,
+    "carbohydrates": 72.6,
+    "vitamins": [
+      "Iron",
+      "Magnesium",
+      "B-Vitamins"
+    ],
+    "functional_role": "Whole-grain flour with bran and germ. Bran absorbs water and can interrupt gluten development, producing a heartier, denser crumb and nuttier flavor.",
+    "substitution": {
+      "altName": "Choose a baking context",
+      "ratio": "No universal 1:1 replacement",
+      "effect": "Whole wheat flour changes flavor, water absorption, and texture. Choose the bake type before replacing it; a full swap can noticeably change the result."
+    },
+    "saturated_fat": 0.4,
+    "sugars": 0.4,
+    "fiber": 10.7,
     "sodium": 2,
     "nutrition_basis": "Generic reference estimate per 100g; check the package label for branded ingredients."
   },
@@ -34,9 +57,9 @@
     ],
     "functional_role": "Provides moderate structure suitable for tender baked goods like cakes, cookies, and quick breads.",
     "substitution": {
-      "altName": "Bread Flour",
-      "ratio": "1:1 by weight",
-      "effect": "Increases chewiness and structure. Cookies may become thicker and bread-like; cakes will become tough. Hydration may need a slight 2-3% increase."
+      "altName": "Choose a baking type first",
+      "ratio": "No universal 1:1 replacement",
+      "effect": "All-purpose flour is already suitable for many recipes. The best alternative depends on what you are baking; bread flour can make tender bakes tougher."
     },
     "saturated_fat": 0.2,
     "sugars": 0.3,
