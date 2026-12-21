@@ -3,7 +3,7 @@ title: Apple Pie Filling for Cinnamon Rolls
 date: 2026-12-21T22:59:00
 image: /images/Gemini_Generated_Image.jpeg
 content_type: Recipe
-category: Other
+category: Pastry
 ---
 
 If you want cinnamon rolls that actually _hold_ their swirl without leaking syrup all over the pan, this stovetop apple pie filling is built for the job. It cooks down into tender, caramelized bites coated in a thick, glossy cinnamon glaze—sweet enough to shine next to cream cheese frosting, yet balanced with a bright hit of lemon juice so it never tastes cloying.
