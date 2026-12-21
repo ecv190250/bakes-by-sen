@@ -1,0 +1,63 @@
+name: Sync generated blog index
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'blog/*.md'
+      - 'blog/**/*.md'
+      - 'scripts/generate-blog-data.js'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-blog-index-main
+  cancel-in-progress: false
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the latest main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Regenerate and publish blog index
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git checkout -B main origin/main
+            node scripts/generate-blog-data.js
+            git add blog-posts.json
+
+            if git diff --cached --quiet; then
+              echo "blog-posts.json is already current."
+              exit 0
+            fi
+
+            git commit -m "chore: refresh generated blog index"
+            if git push origin HEAD:main; then
+              echo "Published refreshed blog-posts.json to main."
+              exit 0
+            fi
+
+            echo "Push attempt ${attempt} failed; retrying from the latest main."
+            sleep 2
+          done
+
+          echo "Could not publish the regenerated blog index after three attempts." >&2
+          exit 1
