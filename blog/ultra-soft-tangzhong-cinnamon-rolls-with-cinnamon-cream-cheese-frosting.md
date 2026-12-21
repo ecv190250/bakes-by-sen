@@ -62,7 +62,7 @@ Paired with a rich dark-sugar-and-cocoa cinnamon swirl and topped with a spiced 
 - **120 g** cream cheese, softened to room temperature
 - **45 g** unsalted butter, softened to room temperature
 - **80–100 g** powdered sugar, sifted _(use 80 g for a tangier finish, 100 g for classic sweetness)_
-- **1/2 to 1 tsp** ground cinnamon
+- **1/2 to 1 tsp** ground cinnamon (optional)
 - **1 tsp** pure vanilla extract
 - **1–2 tbsp** heavy cream or milk _(as needed for spreading consistency)_
 - **Pinch** of salt
