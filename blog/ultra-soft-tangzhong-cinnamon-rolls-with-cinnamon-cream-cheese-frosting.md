@@ -1,7 +1,7 @@
 ---
 title: Ultra-Soft Tangzhong Cinnamon Rolls with Cinnamon Cream Cheese Frosting
 date: 2026-12-11T00:06:00
-image: /images/IMG_8874.png
+image: /images/cinnamon.JPEG
 content_type: Recipe
 category: Bread
 ---
