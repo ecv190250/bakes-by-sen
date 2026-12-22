@@ -1771,48 +1771,38 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         });
 
-        const recipeCacheKey = 'sen_bakes_cache_v7';
-        const recipeCacheTtlMs = 5 * 60 * 1000;
+        let loadedBlogIndexEtag = null;
 
         async function fetchMyFoodPosts() {
             const container = document.getElementById('posts-container');
             let allPosts = []; 
             try {
-                const cachedPosts = sessionStorage.getItem(recipeCacheKey);
-                let cachedPayload = null;
-                try { cachedPayload = cachedPosts ? JSON.parse(cachedPosts) : null; } catch (cacheError) { sessionStorage.removeItem(recipeCacheKey); }
-                const cacheIsFresh = cachedPayload && Array.isArray(cachedPayload.posts) && Number(cachedPayload.savedAt) > Date.now() - recipeCacheTtlMs;
-                if (cacheIsFresh) {
-                    allPosts = cachedPayload.posts;
-                    allPosts.forEach(p => p.date = new Date(p.date));
-                } else {
-                    const response = await fetch('/blog-posts.json', { cache: 'no-cache' });
-                    if (!response.ok) throw new Error(`Recipe data request failed with HTTP ${response.status}`);
-                    const recipeData = await response.json();
-                    if (!recipeData || !Array.isArray(recipeData.posts)) throw new Error('Recipe data file has an invalid format');
-                    for (const file of recipeData.posts) {
-                        if (!file || typeof file.content !== 'string') continue;
-                        const text = file.content;
-                        const parts = text.split('---');
-                        if (parts.length >= 3) {
-                            const meta = parts[1];
-                            const body = parts.slice(2).join('---');
-                            const titleMatch = meta.match(/title:\s*['"]?([^'"\r\n]+)['"]?/);
-                            const title = titleMatch ? titleMatch[1].trim() : 'Fresh out of the oven';
-                            const imgMatch = meta.match(/image:\s*['"]?([^'"\r\n]+)['"]?/);
-                            const img = imgMatch ? imgMatch[1].trim() : '';
-                            const categoryMatch = meta.match(/category:\s*['"]?([^'"\r\n]+)['"]?/);
-                            const category = categoryMatch ? categoryMatch[1].trim() : inferCategory(title, body);
-                            const typeMatch = meta.match(/content_type:\s*['"]?([^'"\r\n]+)['"]?/i);
-                            const contentType = typeMatch ? typeMatch[1].trim().toLowerCase() : inferContentType(title, body);
-                            const dateMatch = meta.match(/date:\s*['"]?(.*?)['"]?\n/);
-                            const postDate = dateMatch ? new Date(dateMatch[1]) : new Date(0);
-                            allPosts.push({ title, img, body, category, contentType, date: postDate });
-                        }
+                const response = await fetch('/blog-posts.json', { cache: 'no-store' });
+                if (!response.ok) throw new Error(`Recipe data request failed with HTTP ${response.status}`);
+                loadedBlogIndexEtag = response.headers.get('etag');
+                const recipeData = await response.json();
+                if (!recipeData || !Array.isArray(recipeData.posts)) throw new Error('Recipe data file has an invalid format');
+                for (const file of recipeData.posts) {
+                    if (!file || typeof file.content !== 'string') continue;
+                    const text = file.content;
+                    const parts = text.split('---');
+                    if (parts.length >= 3) {
+                        const meta = parts[1];
+                        const body = parts.slice(2).join('---');
+                        const titleMatch = meta.match(/title:\s*['"]?([^'"\r\n]+)['"]?/);
+                        const title = titleMatch ? titleMatch[1].trim() : 'Fresh out of the oven';
+                        const imgMatch = meta.match(/image:\s*['"]?([^'"\r\n]+)['"]?/);
+                        const img = imgMatch ? imgMatch[1].trim() : '';
+                        const categoryMatch = meta.match(/category:\s*['"]?([^'"\r\n]+)['"]?/);
+                        const category = categoryMatch ? categoryMatch[1].trim() : inferCategory(title, body);
+                        const typeMatch = meta.match(/content_type:\s*['"]?([^'"\r\n]+)['"]?/i);
+                        const contentType = typeMatch ? typeMatch[1].trim().toLowerCase() : inferContentType(title, body);
+                        const dateMatch = meta.match(/date:\s*['"]?(.*?)['"]?\n/);
+                        const postDate = dateMatch ? new Date(dateMatch[1]) : new Date(0);
+                        allPosts.push({ title, img, body, category, contentType, date: postDate });
                     }
-                    allPosts.sort((a, b) => b.date - a.date);
-                    sessionStorage.setItem(recipeCacheKey, JSON.stringify({ savedAt: Date.now(), posts: allPosts }));
                 }
+                allPosts.sort((a, b) => b.date - a.date);
                 allPosts.forEach(post => {
                     post.category = post.category || inferCategory(post.title, post.body);
                     post.contentType = post.contentType || inferContentType(post.title, post.body);
@@ -1863,6 +1853,23 @@
                 loadingIndicator.innerHTML = "Oops! We spilled the flour. Please refresh the page.";
             }
         }
+
+        async function checkForBlogIndexUpdates() {
+            if (document.visibilityState !== 'visible' || !loadedBlogIndexEtag) return;
+            try {
+                const response = await fetch('/blog-posts.json', { method: 'HEAD', cache: 'no-store' });
+                if (!response.ok) return;
+                const latestEtag = response.headers.get('etag');
+                if (latestEtag && latestEtag !== loadedBlogIndexEtag) window.location.reload();
+            } catch (error) {
+                console.debug('Could not check for blog updates:', error);
+            }
+        }
+
+        window.setInterval(checkForBlogIndexUpdates, 30 * 1000);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') checkForBlogIndexUpdates();
+        });
 
         function inferContentType(title, body) {
             const titleText = title.toLowerCase();
