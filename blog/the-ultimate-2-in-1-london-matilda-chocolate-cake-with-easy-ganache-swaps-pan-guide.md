@@ -1,7 +1,7 @@
 ---
 title: The Ultimate 2-in-1 London & Matilda Chocolate Cake (With Easy Ganache Swaps & Pan Guide!)
 date: 2026-12-22T13:39:00
-image: /images/London Cake.JPEG
+image: /images/londoncake.jpeg
 content_type: Recipe
 category: Cakes
 ---
