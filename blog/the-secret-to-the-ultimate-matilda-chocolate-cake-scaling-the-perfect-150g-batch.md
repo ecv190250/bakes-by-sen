@@ -1,7 +1,9 @@
 ---
-title: 'The Secret to the Ultimate Matilda Chocolate Cake: Scaling the Perfect 150g Batch'
+title: Matilda Chocolate Cake
 date: 2026-12-10T21:59:00
 image: /images/IMG_8805.JPG
+content_type: Recipe
+category: ''
 ---
 
 There is nothing quite like a slice of legendary "Matilda" chocolate cake—dark, deeply fudgy, intensely chocolaty, and unapologetically rich. Named after the iconic, larger-than-life chocolate cake from Roald Dahl’s _Matilda_, this style of bake is the ultimate test of a baker's precision.
