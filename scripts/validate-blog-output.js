@@ -5,10 +5,13 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const siteOrigin = (process.env.SITE_ORIGIN || 'https://bakes-by-sen.pages.dev').replace(/\/+$/, '');
 const data = JSON.parse(fs.readFileSync(path.join(root, 'blog-posts.json'), 'utf8'));
+const adsenseScript = '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2164805655987807" crossorigin="anonymous"></script>';
 const sourceFiles = fs.readdirSync(path.join(root, 'blog')).filter(name => name.toLowerCase().endsWith('.md'));
 const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
 
+const homeHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+assert.ok(homeHtml.includes(adsenseScript), 'homepage should include the AdSense verification script');
 assert.equal(data.schemaVersion, 2, 'blog-posts.json should use schema version 2');
 assert.equal(data.posts.length, sourceFiles.length, 'every CMS Markdown file should appear in the generated index');
 assert.equal(new Set(sitemapUrls).size, sitemapUrls.length, 'sitemap URLs must be unique');
@@ -36,7 +39,8 @@ for (const post of data.posts) {
     const structuredData = JSON.parse(jsonLdMatch[1]);
     assert.equal(structuredData['@type'], 'BlogPosting', `wrong structured-data type: ${post.url}`);
     assert.equal(structuredData.url, `${siteOrigin}${post.url}`, `structured-data URL should match the page route: ${post.url}`);
-    assert.equal((html.match(/<script\b/gi) || []).length, 2, `generated page should contain only JSON-LD and Giscus scripts: ${post.url}`);
+    assert.ok(html.includes(adsenseScript), `generated page should include the AdSense script: ${post.url}`);
+    assert.equal((html.match(/<script\b/gi) || []).length, 3, `generated page should contain AdSense, JSON-LD, and Giscus scripts: ${post.url}`);
     assert.match(html, /<script src="https:\/\/giscus\.app\/client\.js"/, `page should preserve the Giscus comment system: ${post.url}`);
     assert.match(html, /data-repo="ecv190250\/bakes-by-sen"[\s\S]*data-mapping="specific"/, `Giscus should use the existing repository discussion configuration: ${post.url}`);
     assert.doesNotMatch(html, /<[^>]*\son[a-z]+\s*=|(?:href|src)\s*=\s*["']\s*javascript:/i, `unsafe HTML survived sanitization: ${post.url}`);
@@ -47,6 +51,8 @@ assert.equal(sitemapUrls.length, 1 + recipeFiles.length + data.posts.length, 'si
 for (const recipeFile of recipeFiles) {
     const url = `${siteOrigin}/recipes/${encodeURIComponent(recipeFile)}`;
     assert.ok(sitemapUrls.includes(url), `sitemap is missing existing recipe page ${recipeFile}`);
+    const recipeHtml = fs.readFileSync(path.join(root, 'recipes', recipeFile), 'utf8');
+    assert.ok(recipeHtml.includes(adsenseScript), `recipe page should include the AdSense script: ${recipeFile}`);
 }
 
 const notFoundHtml = fs.readFileSync(path.join(root, '404.html'), 'utf8');
