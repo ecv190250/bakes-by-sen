@@ -1,6 +1,6 @@
 backend:
   name: github
-  repo: ecv190250/bakes-by-sen
+  repo: ecv190250/bakesbysen
   branch: main
 
 media_folder: "images"
