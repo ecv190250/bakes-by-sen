@@ -42,7 +42,7 @@ for (const post of data.posts) {
     assert.ok(html.includes(adsenseScript), `generated page should include the AdSense script: ${post.url}`);
     assert.equal((html.match(/<script\b/gi) || []).length, 3, `generated page should contain AdSense, JSON-LD, and Giscus scripts: ${post.url}`);
     assert.match(html, /<script src="https:\/\/giscus\.app\/client\.js"/, `page should preserve the Giscus comment system: ${post.url}`);
-    assert.match(html, /data-repo="ecv190250\/bakes-by-sen"[\s\S]*data-mapping="specific"/, `Giscus should use the existing repository discussion configuration: ${post.url}`);
+    assert.match(html, /data-repo="ecv190250\/bakesbysen"[\s\S]*data-mapping="specific"/, `Giscus should use the existing repository discussion configuration: ${post.url}`);
     assert.doesNotMatch(html, /<[^>]*\son[a-z]+\s*=|(?:href|src)\s*=\s*["']\s*javascript:/i, `unsafe HTML survived sanitization: ${post.url}`);
 }
 
