@@ -1,7 +1,8 @@
 ---
-title: The Ultimate Chocolate Chip Cookie (12 PCS)
+title: Easy Homemade Soft & Chewy Chocolate Cookies
 date: 2026-06-13T22:19
 image: /images/Chocolate chips cookies.jpg
+content_type: Recipe
 category: Cookies
 ---
 
