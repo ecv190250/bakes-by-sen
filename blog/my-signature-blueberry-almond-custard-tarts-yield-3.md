@@ -1,7 +1,8 @@
 ---
-title: 'My Signature Blueberry & Almond Custard Tarts (Yield: 3)'
+title: Blueberry & Almond Custard Tarts
 date: 2026-06-17T08:45
 image: /images/IMG_3963.jpg
+content_type: Recipe
 category: Pastry
 ---
 
