@@ -8,6 +8,9 @@ on:
       - 'blog/*.md'
       - 'blog/**/*.md'
       - 'scripts/generate-blog-data.js'
+      - 'scripts/validate-blog-output.js'
+      - 'package.json'
+      - 'package-lock.json'
   workflow_dispatch:
 
 permissions:
@@ -41,17 +44,18 @@ jobs:
           for attempt in 1 2 3; do
             git fetch origin main
             git checkout -B main origin/main
-            node scripts/generate-blog-data.js
-            git add blog-posts.json
+            npm ci
+            npm run build
+            git add -A -- blog-posts.json posts sitemap.xml
 
             if git diff --cached --quiet; then
-              echo "blog-posts.json is already current."
+              echo "Generated blog pages and sitemap are already current."
               exit 0
             fi
 
-            git commit -m "chore: refresh generated blog index"
+            git commit -m "chore: refresh generated blog pages and sitemap"
             if git push origin HEAD:main; then
-              echo "Published refreshed blog-posts.json to main."
+              echo "Published refreshed blog pages and sitemap to main."
               exit 0
             fi
 

@@ -1784,6 +1784,7 @@
                 if (!recipeData || !Array.isArray(recipeData.posts)) throw new Error('Recipe data file has an invalid format');
                 for (const file of recipeData.posts) {
                     if (!file || typeof file.content !== 'string') continue;
+                    const postUrl = typeof file.url === 'string' && /^\/posts\/[a-z0-9-]+\/$/.test(file.url) ? file.url : '';
                     const text = file.content;
                     const parts = text.split('---');
                     if (parts.length >= 3) {
@@ -1799,7 +1800,7 @@
                         const contentType = typeMatch ? typeMatch[1].trim().toLowerCase() : inferContentType(title, body);
                         const dateMatch = meta.match(/date:\s*['"]?(.*?)['"]?\n/);
                         const postDate = dateMatch ? new Date(dateMatch[1]) : new Date(0);
-                        allPosts.push({ title, img, body, category, contentType, date: postDate });
+                        allPosts.push({ title, img, body, category, contentType, date: postDate, url: postUrl });
                     }
                 }
                 allPosts.sort((a, b) => b.date - a.date);
@@ -1835,6 +1836,7 @@
                                 ${isJournal ? `<div class="journal-article">${marked.parse(post.body)}</div>` : renderRecipeBody(post.body)}
                                 <hr style="border: 0; border-top: 1px solid #eee; margin: 2rem 0 1.5rem 0;" class="no-print">
                                 <div class="action-buttons no-print">
+                                    ${post.url ? `<a class="comment-btn" style="text-decoration:none" href="${post.url}" rel="bookmark"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>Open full page</a>` : ''}
                                     ${isJournal ? '' : `<button class="comment-btn baking-mode-btn" onclick="startBakingMode('${safeTitle}')"><i class="fa-solid fa-fire" aria-hidden="true"></i> Start Baking</button>
                                     <button class="comment-btn" onclick="analyzeRecipeInDiagnoser('${safeTitle}')"><i class="fa-solid fa-stethoscope" aria-hidden="true"></i> Analyze in Diagnoser</button>`}
                                     <button class="comment-btn" onclick="loadComments('${escapedTitle}', 'giscus-${safeTitle}', this)"><i class="fa-solid fa-comments"></i> Comments</button>

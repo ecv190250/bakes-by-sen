@@ -1,0 +1,16 @@
+{
+  "name": "bakes-by-sen-static-site",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "node scripts/generate-blog-data.js && node scripts/validate-blog-output.js",
+    "generate:blog": "node scripts/generate-blog-data.js"
+  },
+  "dependencies": {
+    "marked": "18.4.4",
+    "sanitize-html": "2.19.0"
+  }
+}
