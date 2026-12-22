@@ -6,7 +6,7 @@ content_type: Recipe
 category: Cakes
 ---
 
-If you’ve ever fallen in love with those towering, deeply fudgy café chocolate cakes that stay impossibly soft for days, this is the only recipe you need. Using one ultra-moist, coffee-boosted chocolate sponge, you can make **two iconic desserts** simply by changing the chocolate in the ganache:
+![](/images/London%20Cake.JPEG)If you’ve ever fallen in love with those towering, deeply fudgy café chocolate cakes that stay impossibly soft for days, this is the only recipe you need. Using one ultra-moist, coffee-boosted chocolate sponge, you can make **two iconic desserts** simply by changing the chocolate in the ganache:
 
 - Go bold and bittersweet for a classic **Matilda Cake**.
 - Go sweet, creamy, and silky for a crowd-pleasing **London Chocolate Cake**.
